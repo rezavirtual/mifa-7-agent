@@ -24,11 +24,9 @@ function getGenAI(): GoogleGenAI {
       "GEMINI_API_KEY is not configured. Add it to your environment variables to enable the Mifa Agent."
     );
   }
-  const useVertexExpress =
-    process.env.GOOGLE_GENAI_USE_VERTEXAI === "true" ||
-    apiKey.startsWith("AQ.");
+  const useVertex = process.env.GOOGLE_GENAI_USE_VERTEXAI === "true";
 
-  return useVertexExpress
+  return useVertex
     ? new GoogleGenAI({ vertexai: true, apiKey })
     : new GoogleGenAI({ apiKey });
 }
