@@ -201,24 +201,22 @@ export default function MifaAssistant({
             labeled internet fallback and sources if not covered.
           </p>
 
-          {/* Formal Beta Disclaimer */}
+          {/* Short Beta Notice */}
           <div
             role="note"
-            className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs leading-relaxed text-slate-600"
+            className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950"
           >
-            <Info className="h-4 w-4 shrink-0 text-slate-500 mt-0.5" />
+            <Info className="h-4 w-4 shrink-0 text-amber-600" />
             <p>
-              <strong className="font-semibold text-slate-800">
-                Beta Disclaimer:
-              </strong>{" "}
-              This website is currently in <strong>Beta</strong> and is provided
-              for general informational purposes only. Responses are AI-assisted
-              and may be incomplete or inaccurate. Always verify critical
-              procedures against the official SAIC Maxus Mifa 7 Owner&apos;s
-              Manual or consult an authorized SAIC Maxus Service Dealer. The
-              developer assumes no responsibility or liability for any vehicle
-              damage, personal injury, or loss arising from the use of
-              information on this site.
+              <strong className="font-semibold">Disclaimer:</strong> This is a
+              beta site. Please read the{" "}
+              <a
+                href="#full-disclaimer"
+                className="font-medium underline underline-offset-2 hover:text-amber-800"
+              >
+                full disclaimer at the bottom of this page
+              </a>{" "}
+              before starting to use.
             </p>
           </div>
         </div>
@@ -593,11 +591,35 @@ export default function MifaAssistant({
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-        <div className="mx-auto max-w-3xl px-4">
-          SAIC Maxus Mifa 7 Technical Assistant (Beta) · Always consult an
-          authorized SAIC Maxus Service Dealer for safety-critical repairs and
-          warranty service.
+      <footer
+        id="full-disclaimer"
+        className="border-t border-slate-200 bg-white py-6 text-xs text-slate-500"
+      >
+        <div className="mx-auto max-w-3xl space-y-4 px-4 sm:px-6">
+          <div
+            role="note"
+            className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-left text-xs leading-relaxed text-slate-600"
+          >
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+            <p>
+              <strong className="font-semibold text-slate-800">
+                Full Disclaimer (Beta Site):
+              </strong>{" "}
+              This website is currently in <strong>Beta</strong> and is provided
+              for general informational purposes only. Responses are AI-assisted
+              and may be incomplete or inaccurate. Always verify critical
+              procedures against the official SAIC Maxus Mifa 7 Owner&apos;s
+              Manual or consult an authorized SAIC Maxus Service Dealer. The
+              developer assumes no responsibility or liability for any vehicle
+              damage, personal injury, or loss arising from the use of
+              information on this site.
+            </p>
+          </div>
+          <p className="text-center">
+            SAIC Maxus Mifa 7 Technical Assistant (Beta) · Always consult an
+            authorized SAIC Maxus Service Dealer for safety-critical repairs and
+            warranty service.
+          </p>
         </div>
       </footer>
 
