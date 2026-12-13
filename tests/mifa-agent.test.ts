@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getManualMeta, searchManual } from "../src/lib/manual-search";
+import {
+  getManualMeta,
+  getManualPage,
+  searchManual,
+} from "../src/lib/manual-search";
 import {
   checkRateLimit,
   getSeedFaqs,
@@ -15,6 +19,15 @@ describe("Manual Index & BM25 Retrieval", () => {
     assert.equal(meta.totalPdfPages, 259);
     assert.ok(meta.indexedPages >= 245, "Expected at least 245 indexed pages");
     assert.ok(meta.totalChunks >= 245, "Expected at least 245 indexed chunks");
+  });
+
+  it("returns full verbatim page content and PDF page number via getManualPage()", () => {
+    const page138 = getManualPage(138);
+    assert.ok(page138, "Expected page 138 to exist");
+    assert.equal(page138.page, 138);
+    assert.equal(page138.pdfPage, 146);
+    assert.match(page138.text, /9\.5 hours/i);
+    assert.equal(getManualPage(999), null);
   });
 
   const testCases: Array<{ query: string; expectedPages: number[] }> = [

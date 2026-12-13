@@ -144,6 +144,35 @@ export function getManualMeta(): Pick<
   };
 }
 
+export interface ManualPageDetail {
+  page: number;
+  pdfPage: number;
+  chapter: string;
+  section: string;
+  text: string;
+}
+
+export function getManualPage(page: number): ManualPageDetail | null {
+  if (!Number.isInteger(page) || page < 1 || page > 260) return null;
+  const { meta } = loadIndex();
+  const matching = meta.chunks.filter(
+    (c) => c.pageStart <= page && c.pageEnd >= page
+  );
+  if (matching.length === 0) return null;
+
+  const first = matching[0];
+  const combinedText = matching.map((c) => c.text).join("\n\n");
+
+  return {
+    page,
+    // Manual page 1 corresponds to PDF page 9 (8 front-matter/TOC pages)
+    pdfPage: page + 8,
+    chapter: first.chapter,
+    section: first.section,
+    text: combinedText,
+  };
+}
+
 /**
  * Hybrid BM25 + section-title + phrase search over the indexed Mifa 7 manual.
  */
