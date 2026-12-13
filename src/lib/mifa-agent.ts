@@ -18,13 +18,19 @@ export interface ClusteredTopic {
 }
 
 function getGenAI(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error(
       "GEMINI_API_KEY is not configured. Add it to your environment variables to enable the Mifa Agent."
     );
   }
-  return new GoogleGenAI({ apiKey });
+  const useVertexExpress =
+    process.env.GOOGLE_GENAI_USE_VERTEXAI === "true" ||
+    apiKey.startsWith("AQ.");
+
+  return useVertexExpress
+    ? new GoogleGenAI({ vertexai: true, apiKey })
+    : new GoogleGenAI({ apiKey });
 }
 
 function getModelName(): string {
