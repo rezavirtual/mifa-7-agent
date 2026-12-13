@@ -93,6 +93,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const isQuota =
+      rawMessage.includes("429") ||
+      rawMessage.includes("RESOURCE_EXHAUSTED") ||
+      rawMessage.includes("quota");
+
+    if (isQuota) {
+      return NextResponse.json(
+        {
+          error:
+            "The free-tier AI quota is temporarily reached. Please wait a minute and try again.",
+        },
+        { status: 429 }
+      );
+    }
+
     // Surface safe, actionable API error hints without exposing secrets
     const sanitized = rawMessage
       .replace(/AIza[0-9A-Za-z_-]+/g, "[REDACTED]")

@@ -173,8 +173,93 @@ ${contextBlock}`;
   };
 }
 
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractRealUrl(rawHref: string): string | null {
+  const cleaned = rawHref.replace(/&amp;/g, "&").trim();
+  try {
+    if (cleaned.includes("uddg=")) {
+      const full = cleaned.startsWith("//")
+        ? `https:${cleaned}`
+        : cleaned.startsWith("/")
+        ? `https://duckduckgo.com${cleaned}`
+        : cleaned;
+      const parsed = new URL(full);
+      const target = parsed.searchParams.get("uddg");
+      if (target && /^https?:\/\//i.test(target)) return target;
+    }
+    if (/^https?:\/\//i.test(cleaned)) return cleaned;
+  } catch {
+    // ignore malformed URLs
+  }
+  return null;
+}
+
+async function fetchWebSnippets(
+  question: string
+): Promise<Array<{ title: string; url: string; snippet: string }>> {
+  const query = `Maxus Mifa 7 ${question}`;
+  const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (compatible; Mifa7TechnicalAssistant/1.0; +https://github.com/rezavirtual/mifa-7-agent)",
+      "Accept-Language": "en-US,en;q=0.9",
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+
+  if (!res.ok) return [];
+  const html = await res.text();
+
+  const results: Array<{ title: string; url: string; snippet: string }> = [];
+  const seen = new Set<string>();
+
+  const linkRegex =
+    /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const snippetRegex =
+    /<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/a>|<div[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/div>/gi;
+
+  const links: Array<{ href: string; title: string }> = [];
+  let m: RegExpExecArray | null;
+  while ((m = linkRegex.exec(html)) !== null && links.length < 8) {
+    links.push({ href: m[1], title: decodeHtmlEntities(m[2]) });
+  }
+
+  const snippets: string[] = [];
+  while ((m = snippetRegex.exec(html)) !== null && snippets.length < 8) {
+    snippets.push(decodeHtmlEntities(m[1] || m[2] || ""));
+  }
+
+  for (let i = 0; i < links.length && results.length < 5; i++) {
+    const realUrl = extractRealUrl(links[i].href);
+    if (!realUrl || seen.has(realUrl)) continue;
+    seen.add(realUrl);
+    results.push({
+      title: links[i].title || new URL(realUrl).hostname,
+      url: realUrl,
+      snippet: snippets[i] || "",
+    });
+  }
+
+  return results;
+}
+
 /**
- * Stage 2: Internet fallback using Gemini Google Search grounding with source extraction.
+ * Stage 2: Internet fallback using Gemini Google Search grounding, with
+ * automatic fallback to live DuckDuckGo web snippets + standard Gemini synthesis
+ * if Google Search grounding hits free-tier quota limits (429).
  */
 async function answerFromInternet(
   ai: GoogleGenAI,
@@ -193,53 +278,115 @@ RULES:
 USER QUESTION:
 ${question}`;
 
-  const response = await generateWithRetry(ai, {
-    model: getModelName(),
-    contents: prompt,
-    config: {
-      temperature: 0.2,
-      tools: [{ googleSearch: {} }],
-    },
-  });
-
-  const answer =
-    response.text?.trim() ||
-    "I could not find a reliable answer in either the Maxus Mifa 7 Owner's Manual or online sources. Please contact an authorized SAIC Maxus Service Dealer for assistance.";
-
-  // Extract grounding sources from Gemini response metadata
-  const sources: WebSource[] = [];
-  const seenUrls = new Set<string>();
-  const candidates = (
-    response as unknown as {
-      candidates?: Array<{
-        groundingMetadata?: {
-          groundingChunks?: Array<{
-            web?: { uri?: string; title?: string };
-          }>;
-        };
-      }>;
-    }
-  ).candidates;
-
-  const chunks = candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-  for (const chunk of chunks) {
-    const url = chunk.web?.uri?.trim();
-    if (!url || seenUrls.has(url)) continue;
-    seenUrls.add(url);
-    sources.push({
-      title: chunk.web?.title?.trim() || new URL(url).hostname,
-      url,
+  try {
+    const response = await generateWithRetry(ai, {
+      model: getModelName(),
+      contents: prompt,
+      config: {
+        temperature: 0.2,
+        tools: [{ googleSearch: {} }],
+      },
     });
-  }
 
-  return {
-    question,
-    answer,
-    sourceType: "internet",
-    disclaimer: INTERNET_DISCLAIMER,
-    citations: [],
-    sources,
-  };
+    const answer =
+      response.text?.trim() ||
+      "I could not find a reliable answer in either the Maxus Mifa 7 Owner's Manual or online sources. Please contact an authorized SAIC Maxus Service Dealer for assistance.";
+
+    // Extract grounding sources from Gemini response metadata
+    const sources: WebSource[] = [];
+    const seenUrls = new Set<string>();
+    const candidates = (
+      response as unknown as {
+        candidates?: Array<{
+          groundingMetadata?: {
+            groundingChunks?: Array<{
+              web?: { uri?: string; title?: string };
+            }>;
+          };
+        }>;
+      }
+    ).candidates;
+
+    const chunks = candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+    for (const chunk of chunks) {
+      const url = chunk.web?.uri?.trim();
+      if (!url || seenUrls.has(url)) continue;
+      seenUrls.add(url);
+      sources.push({
+        title: chunk.web?.title?.trim() || new URL(url).hostname,
+        url,
+      });
+    }
+
+    return {
+      question,
+      answer,
+      sourceType: "internet",
+      disclaimer: INTERNET_DISCLAIMER,
+      citations: [],
+      sources,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const isQuotaOrToolError =
+      msg.includes("429") ||
+      msg.includes("quota") ||
+      msg.includes("RESOURCE_EXHAUSTED") ||
+      msg.includes("googleSearch") ||
+      msg.includes("Search Grounding");
+
+    if (!isQuotaOrToolError) {
+      throw err;
+    }
+
+    // Free-tier fallback: fetch live web snippets and summarize with standard Gemini
+    const webResults = await fetchWebSnippets(question).catch(() => []);
+    if (webResults.length === 0) {
+      return {
+        question,
+        answer:
+          "This information was not found in the Maxus Mifa 7 Owner's Manual, and live web search is temporarily unavailable. Please check an authorized SAIC Maxus dealer or website for the latest details.",
+        sourceType: "internet",
+        disclaimer: INTERNET_DISCLAIMER,
+        citations: [],
+        sources: [],
+      };
+    }
+
+    const webContext = webResults
+      .map(
+        (r, i) =>
+          `[Web Source ${i + 1}] ${r.title}\nURL: ${r.url}\nSnippet: ${r.snippet}`
+      )
+      .join("\n\n");
+
+    const synthesisPrompt = `You are a helpful automotive assistant for the SAIC Maxus Mifa 7.
+The user's question was NOT found in the official Owner's Manual. Answer the question in clear, concise English using ONLY the live web search snippets below.
+Do NOT invent numbers or facts that are not in the snippets. If the snippets only give partial details, state what is known and advise checking an authorized SAIC Maxus dealer for confirmation.
+
+USER QUESTION:
+${question}
+
+WEB SEARCH RESULTS:
+${webContext}`;
+
+    const synthResponse = await generateWithRetry(ai, {
+      model: getModelName(),
+      contents: synthesisPrompt,
+      config: { temperature: 0.2 },
+    });
+
+    return {
+      question,
+      answer:
+        synthResponse.text?.trim() ||
+        "Please check the web sources below for the latest information on the Maxus Mifa 7.",
+      sourceType: "internet",
+      disclaimer: INTERNET_DISCLAIMER,
+      citations: [],
+      sources: webResults.map((r) => ({ title: r.title, url: r.url })),
+    };
+  }
 }
 
 /**
