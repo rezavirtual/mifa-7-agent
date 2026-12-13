@@ -1,0 +1,88 @@
+import { NextRequest, NextResponse } from "next/server";
+import { askMifaAgent } from "@/lib/mifa-agent";
+import { checkRateLimit, logQuestion } from "@/lib/storage";
+
+export const maxDuration = 30;
+
+function getClientIp(req: NextRequest): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0].trim();
+  }
+  return req.headers.get("x-real-ip") || "unknown";
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json().catch(() => null)) as {
+      question?: unknown;
+    } | null;
+
+    const rawQuestion =
+      typeof body?.question === "string" ? body.question.trim() : "";
+
+    if (rawQuestion.length < 3) {
+      return NextResponse.json(
+        { error: "Please enter a question (at least 3 characters)." },
+        { status: 400 }
+      );
+    }
+
+    if (rawQuestion.length > 500) {
+      return NextResponse.json(
+        { error: "Question is too long (maximum 500 characters)." },
+        { status: 400 }
+      );
+    }
+
+    const ip = getClientIp(req);
+    const rateLimit = await checkRateLimit(ip);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "You have reached the question rate limit. Please wait a few minutes before asking again.",
+          rateLimit,
+        },
+        {
+          status: 429,
+          headers: {
+            "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Reset": rateLimit.resetAt,
+          },
+        }
+      );
+    }
+
+    const result = await askMifaAgent(rawQuestion);
+
+    // Log question asynchronously (best-effort) for the weekly Top 20 FAQ job
+    await logQuestion(rawQuestion, result.sourceType).catch(() => {});
+
+    return NextResponse.json(
+      {
+        ...result,
+        rateLimit,
+      },
+      {
+        status: 200,
+        headers: {
+          "X-RateLimit-Remaining": String(rateLimit.remaining),
+          "X-RateLimit-Reset": rateLimit.resetAt,
+        },
+      }
+    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "An unexpected error occurred.";
+    const isConfigError = message.includes("GEMINI_API_KEY");
+    return NextResponse.json(
+      {
+        error: isConfigError
+          ? message
+          : "Unable to process your question right now. Please try again shortly.",
+      },
+      { status: isConfigError ? 503 : 500 }
+    );
+  }
+}

@@ -1,0 +1,263 @@
+[
+  {
+    "rank": 1,
+    "category": "Charging & Battery",
+    "question": "How long does slow (AC) charging take on the Maxus Mifa 7?",
+    "answer": "At normal ambient temperature, slow charging takes approximately 9.5 hours from the low high-voltage battery warning alarm state to a full charge. At low ambient temperatures, charging time is extended, especially if the air conditioner or other high-power electrical loads are running during charging.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Starting and Driving — Slow charging", "page": 138 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 2,
+    "category": "Charging & Battery",
+    "question": "What does the yellow Charging Status Indicator light mean, and what if it flashes?",
+    "answer": "When the high-voltage battery pack is actively charging, the yellow Charging Status Indicator illuminates and turns off once charging is complete. If the yellow indicator flashes, it indicates a battery fault and the vehicle cannot be charged — contact an authorized SAIC Maxus Service Dealer as soon as possible.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Before You Drive — Charging status indicator", "page": 73 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 3,
+    "category": "Charging & Battery",
+    "question": "What is the recommended operating ambient temperature range for the Mifa 7?",
+    "answer": "To keep the high-voltage battery pack in optimal working condition and extend battery life, the manual recommends using the vehicle in ambient temperatures between -15°C and 45°C. Extreme high or low temperatures can affect battery performance and driving range.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Preface — Ambient temperature for vehicle use", "page": 5 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 4,
+    "category": "Charging & Battery",
+    "question": "How can I maximize the driving range of my Maxus Mifa 7?",
+    "answer": "Keep vehicle speed steady, press the accelerator pedal gently when accelerating, and during deceleration release the accelerator pedal without pressing (or only gently pressing) the brake pedal so the energy recovery system maximizes range. You can also switch between Standard and Dynamic driving range modes on the central control screen.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Preface — Driving range / Equalizing charge", "page": 6 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 5,
+    "category": "Charging & Battery",
+    "question": "What is the official WLTP driving range and 0–100 km/h acceleration of the Mifa 7?",
+    "answer": "According to the General Technical Parameters, the Mifa 7 has a WLTP driving range of 410 km or 480 km (depending on battery/mass configuration), a 0–100 km/h acceleration time of 8.7 seconds, a maximum design speed of 180 km/h, and a maximum gradeability of 30%.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "General Technical Parameters — Dynamic performance parameters", "page": 246 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 6,
+    "category": "Charging & Battery",
+    "question": "Why won't the charging connector unplug while charging?",
+    "answer": "Once the charging connector is properly connected and the red charging connection indicator illuminates on the instrument cluster, the charging inlet's electronic lock automatically engages so the connector cannot be unplugged during charging. Stop charging and unlock the vehicle before disconnecting.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Starting and Driving — Slow charging", "page": 134 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 7,
+    "category": "Driving & Controls",
+    "question": "How do I engage and release the Electrical Parking Brake (EPB)?",
+    "answer": "The EPB pull-up switch is integrated with the P gear button on the shift lever. When the vehicle is stationary, press the P gear button to shift into P and automatically apply the EPB. There is also an EPB release switch available on the center console screen.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Starting and Driving — EPB (Electrical Parking Brake)", "page": 147 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 8,
+    "category": "Driving & Controls",
+    "question": "Where is the AUTO HOLD switch and what does it do?",
+    "answer": "The AUTO HOLD switch is located on the central control screen. When enabled, AUTO HOLD reduces driving fatigue in stop-and-go traffic or at traffic lights by automatically holding the brakes when you come to a stop.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Starting and Driving — AUTO HOLD", "page": 149 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 9,
+    "category": "Safety & ADAS",
+    "question": "What should I do if the yellow TPMS (Tire Pressure Monitoring System) warning light comes on?",
+    "answer": "The yellow TPMS warning lamp illuminates if tire pressure is too low, too high, leaking rapidly, or if the TPMS system has a fault. Safely pull over and inspect your tires and pressures right away; if pressures are normal and the light persists, have the system checked by a Service Dealer.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Before You Drive — Tire pressure monitoring system", "page": 71 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 10,
+    "category": "Safety & ADAS",
+    "question": "Why is the yellow LDW / LKA / ELK lane-keeping warning lamp staying on?",
+    "answer": "If the yellow LDW (Lane Departure Warning) / LKA (Lane Keeping Assist) / ELK (Emergency Lane Keeping) warning lamp remains illuminated after activation, it indicates a lane-keeping assist system fault. Drive safely without relying on the assist feature and visit an authorized Service Dealer for inspection.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Starting and Driving — LDW (Lane Departure Warning)", "page": 165 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 11,
+    "category": "Safety & ADAS",
+    "question": "What obstacles might the parking sensors fail to detect?",
+    "answer": "The parking assist system is a guidance aid only and may not detect slim objects (such as wire nets and ropes), small objects close to the ground, or conical objects. Always visually check your surroundings when parking.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Starting and Driving — Parking assist system / Parking sensor", "page": 152 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 12,
+    "category": "Doors, Keys & Access",
+    "question": "How do I safely handle the coin battery when replacing the PEPS remote key battery?",
+    "answer": "The PEPS remote key uses a coin/button cell battery. Never attempt to recharge it, dispose of used batteries properly, and keep batteries strictly out of reach of children (ingestion can cause severe internal chemical burns within 2 hours).",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Before You Drive — Replace the battery in the remote key with PEPS", "page": 11 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 13,
+    "category": "Doors, Keys & Access",
+    "question": "Why does the power tailgate sometimes open when washing the car?",
+    "answer": "When washing the vehicle, keep the PEPS remote key away from the rear bumper detection area, because water flushing near the bumper sensor can trigger the hands-free power tailgate to open. Heavy ice, snow, or dirt on the rear bumper can also affect sensor operation.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Before You Drive — Power tailgate / Precautions", "page": 25 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 14,
+    "category": "Emergency & Troubleshooting",
+    "question": "What is the correct order to disconnect and reconnect the 12V battery?",
+    "answer": "Shut down the motor and all electrical devices for more than 2 minutes first, and wear protective gloves and eye protection. To disconnect, remove the negative (-) earth terminal first, then the positive (+). To reconnect, install and secure the positive (+) cable first, then the negative (-) cable, and smear the terminals with petroleum jelly.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Emergency Troubleshooting — Jump start / Battery disconnection", "page": 212 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 15,
+    "category": "Emergency & Troubleshooting",
+    "question": "How do I prepare before using the Mifa 7 flat tire repair kit?",
+    "answer": "1) Park the vehicle in a safe place. 2) Place warning signs in a safe location if a tire goes flat while driving. 3) Identify the flat tire and determine the cause, then follow the kit's inflation or sealant repair procedure using the pump body, inflation tube, and tire repair glue pot.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Emergency Troubleshooting — Tire repair kit usage", "page": 204 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 16,
+    "category": "Emergency & Troubleshooting",
+    "question": "How many fuse boxes does the Maxus Mifa 7 have?",
+    "answer": "The vehicle's fuses are distributed across three fuse boxes. Always cover electrical components to prevent liquid spillage when inspecting or replacing fuses, and check the actual fuse label/specification for your specific vehicle configuration.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Emergency Troubleshooting — Fuse replacement", "page": 214 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 17,
+    "category": "Maintenance & Service",
+    "question": "What reservoirs are located under the front compartment hood?",
+    "answer": "Under the front compartment hood you will find four main service components: 1) Washer fluid reservoir, 2) Coolant reservoir, 3) Brake fluid reservoir, and 4) 12V battery. Always use only the manufacturer-specified coolant and fluids.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Maintenance and Service — Front compartment / Coolant", "page": 227 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 18,
+    "category": "Maintenance & Service",
+    "question": "Where can I find the Vehicle Identification Number (VIN) and OBD port on the Mifa 7?",
+    "answer": "The VIN is stamped under the front occupant seat on the seat cross member, printed on the VIN plate on the lower left B-pillar, and visible at the lower-left corner of the windshield (plus additional equipped locations such as the tailgate/bonnet/glove box). The OBD data link connector is located on the lower side of the right instrument panel.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Preface — Vehicle identification (VIN)", "page": 3 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 19,
+    "category": "Specifications",
+    "question": "What are the exterior dimensions and drive motor specs of the Maxus Mifa 7?",
+    "answer": "The Mifa 7 (Model EPC1A, front-motor front-wheel-drive) measures 4,907 mm long, 1,885 mm wide, and 1,756/1,768 mm high with a 2,975 mm wheelbase and a 12±1 m minimum turning circle. Its TZ204XS1351 permanent magnet synchronous motor delivers 90 kW rated / 180 kW peak power and 120 Nm rated / 350 Nm peak torque.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "General Technical Parameters — Major vehicle dimension parameters", "page": 244 },
+      { "section": "General Technical Parameters — Main parameters of drive motor", "page": 247 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  },
+  {
+    "rank": 20,
+    "category": "Towing & Utility",
+    "question": "Does the Maxus Mifa 7 warranty cover damage caused by towing a trailer?",
+    "answer": "No. While towing instructions apply to models configured for trailer towing, the manual explicitly states that the vehicle is designed primarily as a passenger/load-bearing vehicle and the warranty does not cover any damage caused by or relating to towing a trailer. Never exceed gross vehicle weight, tow ball down load, trailer weight, or axle weight limits.",
+    "sourceType": "manual",
+    "citations": [
+      { "section": "Starting and Driving — Trailer towing", "page": 194 }
+    ],
+    "sources": [],
+    "askCount": 0,
+    "isSeeded": true
+  }
+]
