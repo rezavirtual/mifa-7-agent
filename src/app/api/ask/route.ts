@@ -78,6 +78,21 @@ export async function POST(req: NextRequest) {
       err instanceof Error ? err.message : "An unexpected error occurred.";
     const isConfigError = rawMessage.includes("GEMINI_API_KEY");
 
+    const isBusy =
+      rawMessage.includes("503") ||
+      rawMessage.includes("UNAVAILABLE") ||
+      rawMessage.includes("high demand");
+
+    if (isBusy) {
+      return NextResponse.json(
+        {
+          error:
+            "The AI service is temporarily experiencing high demand. Please click Ask again in a few seconds.",
+        },
+        { status: 503 }
+      );
+    }
+
     // Surface safe, actionable API error hints without exposing secrets
     const sanitized = rawMessage
       .replace(/AIza[0-9A-Za-z_-]+/g, "[REDACTED]")

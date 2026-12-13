@@ -35,6 +35,38 @@ function getModelName(): string {
   return process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 }
 
+function isTransientError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    msg.includes("503") ||
+    msg.includes("UNAVAILABLE") ||
+    msg.includes("high demand") ||
+    msg.includes("overloaded") ||
+    msg.includes("DEADLINE_EXCEEDED")
+  );
+}
+
+async function generateWithRetry(
+  ai: GoogleGenAI,
+  params: Parameters<GoogleGenAI["models"]["generateContent"]>[0],
+  maxAttempts = 3
+) {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await ai.models.generateContent(params);
+    } catch (err) {
+      lastErr = err;
+      if (!isTransientError(err) || attempt === maxAttempts) {
+        throw err;
+      }
+      const delayMs = attempt * 900;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastErr;
+}
+
 function parseJsonSafely<T>(raw: string): T | null {
   try {
     return JSON.parse(raw) as T;
@@ -89,7 +121,7 @@ ${question}
 MANUAL EXCERPTS:
 ${contextBlock}`;
 
-  const response = await ai.models.generateContent({
+  const response = await generateWithRetry(ai, {
     model: getModelName(),
     contents: prompt,
     config: {
@@ -161,7 +193,7 @@ RULES:
 USER QUESTION:
 ${question}`;
 
-  const response = await ai.models.generateContent({
+  const response = await generateWithRetry(ai, {
     model: getModelName(),
     contents: prompt,
     config: {
@@ -256,7 +288,7 @@ Return ONLY valid JSON as an array sorted by "count" descending (at most ${maxTo
 USER QUESTIONS (${sample.length} total):
 ${sample.map((q, i) => `${i + 1}. ${q}`).join("\n")}`;
 
-  const response = await ai.models.generateContent({
+  const response = await generateWithRetry(ai, {
     model: getModelName(),
     contents: prompt,
     config: {
