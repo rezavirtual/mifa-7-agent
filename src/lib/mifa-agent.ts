@@ -205,55 +205,130 @@ function extractRealUrl(rawHref: string): string | null {
   return null;
 }
 
-async function fetchWebSnippets(
+async function fetchTavilySnippets(
   question: string
 ): Promise<Array<{ title: string; url: string; snippet: string }>> {
-  const query = `Maxus Mifa 7 ${question}`;
-  const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+  const apiKey = process.env.TAVILY_API_KEY?.trim();
+  if (!apiKey) return [];
 
-  const res = await fetch(url, {
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (compatible; Mifa7TechnicalAssistant/1.0; +https://github.com/rezavirtual/mifa-7-agent)",
-      "Accept-Language": "en-US,en;q=0.9",
-    },
-    signal: AbortSignal.timeout(8000),
+  const res = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      api_key: apiKey,
+      query: `SAIC Maxus Mifa 7 ${question}`,
+      search_depth: "basic",
+      max_results: 5,
+    }),
+    signal: AbortSignal.timeout(9000),
   });
 
   if (!res.ok) return [];
-  const html = await res.text();
+  const data = (await res.json()) as {
+    results?: Array<{ title?: string; url?: string; content?: string }>;
+  };
 
-  const results: Array<{ title: string; url: string; snippet: string }> = [];
-  const seen = new Set<string>();
+  return (data.results ?? [])
+    .filter((r) => r.url && r.content)
+    .slice(0, 5)
+    .map((r) => ({
+      title: (r.title || new URL(r.url!).hostname).trim(),
+      url: r.url!.trim(),
+      snippet: r.content!.trim().slice(0, 600),
+    }));
+}
 
-  const linkRegex =
-    /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-  const snippetRegex =
-    /<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/a>|<div[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/div>/gi;
+async function fetchWikipediaSnippets(
+  question: string
+): Promise<Array<{ title: string; url: string; snippet: string }>> {
+  const query = `Maxus Mifa 7 ${question}`.slice(0, 120);
+  const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+    query
+  )}&srlimit=3&format=json&origin=*`;
 
-  const links: Array<{ href: string; title: string }> = [];
-  let m: RegExpExecArray | null;
-  while ((m = linkRegex.exec(html)) !== null && links.length < 8) {
-    links.push({ href: m[1], title: decodeHtmlEntities(m[2]) });
-  }
+  const res = await fetch(url, {
+    headers: { "User-Agent": "Mifa7TechnicalAssistant/1.0" },
+    signal: AbortSignal.timeout(6000),
+  });
 
-  const snippets: string[] = [];
-  while ((m = snippetRegex.exec(html)) !== null && snippets.length < 8) {
-    snippets.push(decodeHtmlEntities(m[1] || m[2] || ""));
-  }
+  if (!res.ok) return [];
+  const data = (await res.json()) as {
+    query?: { search?: Array<{ title?: string; snippet?: string }> };
+  };
 
-  for (let i = 0; i < links.length && results.length < 5; i++) {
-    const realUrl = extractRealUrl(links[i].href);
-    if (!realUrl || seen.has(realUrl)) continue;
-    seen.add(realUrl);
-    results.push({
-      title: links[i].title || new URL(realUrl).hostname,
-      url: realUrl,
-      snippet: snippets[i] || "",
+  return (data.query?.search ?? [])
+    .filter((item) => item.title && /mifa|maxus/i.test(`${item.title} ${item.snippet || ""}`))
+    .map((item) => ({
+      title: `${item.title} — Wikipedia`,
+      url: `https://en.wikipedia.org/wiki/${encodeURIComponent(
+        item.title!.replace(/\s+/g, "_")
+      )}`,
+      snippet: decodeHtmlEntities(item.snippet || ""),
+    }));
+}
+
+async function fetchWebSnippets(
+  question: string
+): Promise<Array<{ title: string; url: string; snippet: string }>> {
+  // 1. Prefer Tavily Search API when configured (free 1,000 searches/month, never blocked on Vercel)
+  const tavilyResults = await fetchTavilySnippets(question).catch(() => []);
+  if (tavilyResults.length > 0) return tavilyResults;
+
+  // 2. Fallback: DuckDuckGo HTML
+  const query = `Maxus Mifa 7 ${question}`;
+  const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      signal: AbortSignal.timeout(8000),
     });
+
+    if (res.ok) {
+      const html = await res.text();
+      const results: Array<{ title: string; url: string; snippet: string }> =
+        [];
+      const seen = new Set<string>();
+
+      const linkRegex =
+        /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+      const snippetRegex =
+        /<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/a>|<div[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/div>/gi;
+
+      const links: Array<{ href: string; title: string }> = [];
+      let m: RegExpExecArray | null;
+      while ((m = linkRegex.exec(html)) !== null && links.length < 8) {
+        links.push({ href: m[1], title: decodeHtmlEntities(m[2]) });
+      }
+
+      const snippets: string[] = [];
+      while ((m = snippetRegex.exec(html)) !== null && snippets.length < 8) {
+        snippets.push(decodeHtmlEntities(m[1] || m[2] || ""));
+      }
+
+      for (let i = 0; i < links.length && results.length < 5; i++) {
+        const realUrl = extractRealUrl(links[i].href);
+        if (!realUrl || seen.has(realUrl)) continue;
+        seen.add(realUrl);
+        results.push({
+          title: links[i].title || new URL(realUrl).hostname,
+          url: realUrl,
+          snippet: snippets[i] || "",
+        });
+      }
+
+      if (results.length > 0) return results;
+    }
+  } catch {
+    // Fall through to Wikipedia
   }
 
-  return results;
+  // 3. Last-resort no-key fallback: Wikipedia API
+  return fetchWikipediaSnippets(question).catch(() => []);
 }
 
 /**
