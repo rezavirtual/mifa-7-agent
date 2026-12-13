@@ -73,14 +73,23 @@ export async function POST(req: NextRequest) {
       }
     );
   } catch (err) {
-    const message =
+    console.error("[/api/ask] Error:", err);
+    const rawMessage =
       err instanceof Error ? err.message : "An unexpected error occurred.";
-    const isConfigError = message.includes("GEMINI_API_KEY");
+    const isConfigError = rawMessage.includes("GEMINI_API_KEY");
+
+    // Surface safe, actionable API error hints without exposing secrets
+    const sanitized = rawMessage
+      .replace(/AIza[0-9A-Za-z_-]+/g, "[REDACTED]")
+      .replace(/AQ\.[0-9A-Za-z._-]+/g, "[REDACTED]")
+      .replace(/sb_secret_[0-9A-Za-z_-]+/g, "[REDACTED]")
+      .slice(0, 260);
+
     return NextResponse.json(
       {
         error: isConfigError
-          ? message
-          : "Unable to process your question right now. Please try again shortly.",
+          ? rawMessage
+          : `Unable to process your question right now (${sanitized})`,
       },
       { status: isConfigError ? 503 : 500 }
     );
