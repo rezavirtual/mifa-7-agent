@@ -8,7 +8,7 @@ create table if not exists public.questions (
   id uuid primary key default gen_random_uuid(),
   question text not null,
   normalized_question text not null,
-  source_type text not null check (source_type in ('manual', 'internet', 'unknown')),
+  source_type text not null check (source_type in ('manual', 'telegram', 'internet', 'unknown')),
   asked_at timestamptz not null default now()
 );
 
@@ -21,7 +21,7 @@ create table if not exists public.faqs (
   question text not null,
   answer text not null,
   category text not null default 'General',
-  source_type text not null check (source_type in ('manual', 'internet')),
+  source_type text not null check (source_type in ('manual', 'telegram', 'internet')),
   citations jsonb not null default '[]'::jsonb,
   sources jsonb not null default '[]'::jsonb,
   ask_count integer not null default 0,

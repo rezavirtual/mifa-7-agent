@@ -1,4 +1,4 @@
-export type AnswerSourceType = "manual" | "internet" | "unknown";
+export type AnswerSourceType = "manual" | "telegram" | "internet" | "unknown";
 
 export interface ManualChunk {
   id: string;
@@ -18,9 +18,30 @@ export interface ManualIndex {
   chunks: ManualChunk[];
 }
 
+export interface TelegramChunk {
+  id: string;
+  chapter: string;
+  section: string;
+  text: string;
+}
+
+export interface TelegramIndex {
+  title: string;
+  source: string;
+  market: string;
+  compiled: string;
+  totalSections: number;
+  chunks: TelegramChunk[];
+}
+
 export interface ManualCitation {
   section: string;
   page: number;
+}
+
+export interface TelegramCitation {
+  id: string;
+  section: string;
 }
 
 export interface WebSource {
@@ -34,6 +55,7 @@ export interface AnswerResult {
   sourceType: AnswerSourceType;
   disclaimer?: string;
   citations: ManualCitation[];
+  telegramCitations: TelegramCitation[];
   sources: WebSource[];
 }
 
@@ -42,8 +64,9 @@ export interface FaqItem {
   category: string;
   question: string;
   answer: string;
-  sourceType: "manual" | "internet";
+  sourceType: "manual" | "telegram" | "internet";
   citations: ManualCitation[];
+  telegramCitations?: TelegramCitation[];
   sources: WebSource[];
   askCount: number;
   isSeeded: boolean;

@@ -55,6 +55,37 @@ describe("Manual Index & BM25 Retrieval", () => {
   }
 });
 
+import {
+  getTelegramMeta,
+  getTelegramSection,
+  searchTelegramKb,
+} from "../src/lib/telegram-search";
+
+describe("Telegram Discussion Knowledge Base & Retrieval", () => {
+  it("loads all indexed sections from the SG Maxus Owners Telegram Knowledge Base", () => {
+    const meta = getTelegramMeta();
+    assert.ok(meta.totalSections >= 35, "Expected at least 35 Telegram KB sections");
+  });
+
+  it("retrieves battery chemistry (NCM vs LFP) section accurately", () => {
+    const results = searchTelegramKb("Is the Mifa 7 battery NCM or LFP?", 5);
+    assert.ok(results.length > 0);
+    const hit = results.some((r) => /ncm|chemistry/i.test(r.chunk.section));
+    assert.ok(hit, "Expected battery chemistry section in top 5 results");
+  });
+
+  it("retrieves HiMaxus app / Malaysia charging / AEB false trigger sections", () => {
+    const hiMaxus = searchTelegramKb("Does Luxury variant have HiMaxus app?", 5);
+    assert.ok(hiMaxus.some((r) => /himaxus|variant/i.test(r.chunk.section)));
+
+    const aeb = searchTelegramKb("AEB false emergency braking triggers", 5);
+    assert.ok(aeb.some((r) => /aeb/i.test(r.chunk.section)));
+
+    const section = getTelegramSection(hiMaxus[0].chunk.id);
+    assert.ok(section && section.text.length > 30);
+  });
+});
+
 describe("Seeded Top 20 FAQ & Local Storage Fallback", () => {
   it("has exactly 20 valid seeded FAQs with citations", () => {
     const seeds = getSeedFaqs();

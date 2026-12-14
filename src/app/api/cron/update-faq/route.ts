@@ -56,8 +56,14 @@ async function runFaqRefresh(): Promise<{
       category: topic.category,
       question: topic.canonicalQuestion,
       answer: answered.answer,
-      sourceType: answered.sourceType === "internet" ? "internet" : "manual",
+      sourceType:
+        answered.sourceType === "telegram"
+          ? "telegram"
+          : answered.sourceType === "internet"
+          ? "internet"
+          : "manual",
       citations: answered.citations,
+      telegramCitations: answered.telegramCitations,
       sources: answered.sources,
       askCount: topic.count,
       isSeeded: false,

@@ -11,6 +11,7 @@ import {
   Globe,
   Info,
   Loader2,
+  MessageSquare,
   Search,
   Send,
   ShieldCheck,
@@ -21,7 +22,7 @@ import type { AnswerResult, FaqPayload } from "@/lib/types";
 const EXAMPLE_QUESTIONS = [
   "How long does slow charging take?",
   "What if the yellow TPMS light stays on?",
-  "How do I engage and release the EPB?",
+  "Is the Mifa 7 battery NCM or LFP?",
   "Where is the VIN and OBD port located?",
 ];
 
@@ -31,6 +32,15 @@ interface ManualPageDetail {
   chapter: string;
   section: string;
   text: string;
+}
+
+interface TelegramSectionDetail {
+  id: string;
+  chapter: string;
+  section: string;
+  text: string;
+  source: string;
+  compiled: string;
 }
 
 interface MifaAssistantProps {
@@ -65,7 +75,7 @@ export default function MifaAssistant({
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [openRank, setOpenRank] = useState<number | null>(null);
 
-  // Reference preview modal state
+  // Manual reference preview modal state
   const [activeRef, setActiveRef] = useState<{
     page: number;
     section: string;
@@ -76,17 +86,32 @@ export default function MifaAssistant({
     {}
   );
 
-  // Close reference modal on Escape key
+  // Telegram reference preview modal state
+  const [activeTgRef, setActiveTgRef] = useState<{
+    id: string;
+    section: string;
+  } | null>(null);
+  const [tgRefLoading, setTgRefLoading] = useState(false);
+  const [tgRefError, setTgRefError] = useState<string | null>(null);
+  const [tgRefCache, setTgRefCache] = useState<
+    Record<string, TelegramSectionDetail>
+  >({});
+
+  // Close open reference modal on Escape key
   useEffect(() => {
-    if (!activeRef) return;
+    if (!activeRef && !activeTgRef) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setActiveRef(null);
+      if (e.key === "Escape") {
+        setActiveRef(null);
+        setActiveTgRef(null);
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeRef]);
+  }, [activeRef, activeTgRef]);
 
   async function openManualReference(page: number, section: string) {
+    setActiveTgRef(null);
     setActiveRef({ page, section });
     setRefError(null);
 
@@ -108,6 +133,41 @@ export default function MifaAssistant({
       setRefError("Network error while loading manual page content.");
     } finally {
       setRefLoading(false);
+    }
+  }
+
+  async function openTelegramReference(id: string, section: string) {
+    setActiveRef(null);
+    setActiveTgRef({ id, section });
+    setTgRefError(null);
+
+    if (tgRefCache[id]) {
+      setTgRefLoading(false);
+      return;
+    }
+
+    setTgRefLoading(true);
+    try {
+      const res = await fetch(
+        `/api/telegram-section?id=${encodeURIComponent(id)}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setTgRefError(
+          data?.error || "Could not load this Telegram discussion excerpt."
+        );
+        return;
+      }
+      setTgRefCache((prev) => ({
+        ...prev,
+        [id]: data as TelegramSectionDetail,
+      }));
+    } catch {
+      setTgRefError(
+        "Network error while loading Telegram discussion content."
+      );
+    } finally {
+      setTgRefLoading(false);
     }
   }
 
@@ -170,6 +230,7 @@ export default function MifaAssistant({
   }
 
   const activePageDetail = activeRef ? refCache[activeRef.page] : null;
+  const activeTgDetail = activeTgRef ? tgRefCache[activeTgRef.id] : null;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -197,8 +258,9 @@ export default function MifaAssistant({
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             Ask any technical or ownership question about the SAIC Maxus Mifa 7.
-            Answers come strictly from the official manual first — with clearly
-            labeled internet fallback and sources if not covered.
+            Answers come strictly from the official Owner&apos;s Manual first,
+            followed by the SG Maxus Owners Telegram Discussion Knowledge Base
+            and live internet search — always citing the source.
           </p>
 
           {/* Short Beta Notice */}
@@ -318,17 +380,31 @@ export default function MifaAssistant({
                     Answered from the Official Maxus Mifa 7 Owner&apos;s Manual
                   </span>
                 </div>
+              ) : result.sourceType === "telegram" ? (
+                <div className="flex items-start gap-2.5 border-b border-sky-200 bg-sky-50 px-5 py-3.5 text-xs text-sky-950">
+                  <MessageSquare className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-sky-900">
+                      Not found in the Official Owner&apos;s Manual — Answered
+                      from Telegram Owner Discussion
+                    </p>
+                    <p className="mt-0.5 text-sky-800">
+                      {result.disclaimer ||
+                        "This answer was not found in the official manual and comes from the SG Maxus Owners Telegram Group Knowledge Base. Please verify with an authorized SAIC Maxus Service Dealer."}
+                    </p>
+                  </div>
+                </div>
               ) : (
                 <div className="flex items-start gap-2.5 border-b border-amber-200 bg-amber-50 px-5 py-3.5 text-xs text-amber-950">
                   <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-amber-900">
-                      Not found in the Maxus Mifa 7 Owner&apos;s Manual —
-                      Answered from the Internet
+                      Not found in the Official Owner&apos;s Manual or Telegram
+                      Discussion — Answered from the Internet
                     </p>
                     <p className="mt-0.5 text-amber-800">
                       {result.disclaimer ||
-                        "This answer was not found in the official manual and was retrieved from online sources. Please verify with an authorized SAIC Maxus Service Dealer."}
+                        "This answer was not found in the official manual or Telegram Discussion knowledge base and was retrieved from online sources. Please verify with an authorized SAIC Maxus Service Dealer."}
                     </p>
                   </div>
                 </div>
@@ -367,6 +443,34 @@ export default function MifaAssistant({
                     </div>
                   </div>
                 )}
+
+                {/* Clickable Telegram Discussion Citations */}
+                {result.telegramCitations &&
+                  result.telegramCitations.length > 0 && (
+                    <div className="mt-5 border-t border-slate-100 pt-4">
+                      <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                        Telegram Discussion References{" "}
+                        <span className="normal-case font-normal text-slate-400">
+                          (click to view community notes)
+                        </span>
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {result.telegramCitations.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() =>
+                              openTelegramReference(c.id, c.section)
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 py-1.5 text-xs text-slate-800 transition hover:border-sky-400 hover:bg-sky-100/70"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5 text-sky-700 shrink-0" />
+                            <span>{c.section}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                 {/* Internet Sources */}
                 {result.sources.length > 0 && (
@@ -507,6 +611,11 @@ export default function MifaAssistant({
                                         ? ` p. ${item.citations[0].page}`
                                         : ""}
                                     </span>
+                                  ) : item.sourceType === "telegram" ? (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
+                                      <MessageSquare className="h-3 w-3" />
+                                      Telegram Discussion
+                                    </span>
                                   ) : (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
                                       <Globe className="h-3 w-3" />
@@ -525,11 +634,19 @@ export default function MifaAssistant({
 
                           {isOpen && (
                             <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-4 pl-14 text-sm leading-relaxed text-slate-700">
+                              {item.sourceType === "telegram" && (
+                                <div className="mb-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+                                  <strong>Note:</strong> Sourced from the SG
+                                  Maxus Owners Telegram Discussion Knowledge
+                                  Base (not the official Owner&apos;s Manual).
+                                </div>
+                              )}
                               {item.sourceType === "internet" && (
                                 <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                                   <strong>Note:</strong> Not found in the
-                                  official Maxus Mifa 7 Owner&apos;s Manual.
-                                  Sourced from the internet.
+                                  official Maxus Mifa 7 Owner&apos;s Manual or
+                                  Telegram Discussion. Sourced from the
+                                  internet.
                                 </div>
                               )}
                               <p className="whitespace-pre-line">
@@ -697,6 +814,71 @@ export default function MifaAssistant({
               <button
                 type="button"
                 onClick={() => setActiveRef(null)}
+                className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-200/70"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Telegram Discussion Reference Excerpt Modal */}
+      {activeTgRef && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tg-ref-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+          onClick={() => setActiveTgRef(null)}
+        >
+          <div
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-sky-100 bg-sky-50/70 px-5 py-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700">
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  <span>SG Maxus Owners Telegram Knowledge Base</span>
+                </div>
+                <h3
+                  id="tg-ref-modal-title"
+                  className="mt-1 text-sm font-semibold text-slate-900"
+                >
+                  {activeTgDetail?.section || activeTgRef.section}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTgRef(null)}
+                aria-label="Close Telegram reference window"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-sky-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-80 overflow-y-auto px-5 py-4 text-xs leading-relaxed text-slate-700">
+              {tgRefLoading ? (
+                <div className="flex items-center gap-2 py-6 text-slate-500">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Loading Telegram discussion notes...</span>
+                </div>
+              ) : tgRefError ? (
+                <p className="text-rose-700">{tgRefError}</p>
+              ) : activeTgDetail ? (
+                <p className="whitespace-pre-line">{activeTgDetail.text}</p>
+              ) : null}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+              <span className="text-[11px] text-slate-500">
+                Community reports (Jun 2024 – Dec 2026) · Verify with C&amp;C
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTgRef(null)}
                 className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-200/70"
               >
                 Close

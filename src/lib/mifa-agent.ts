@@ -1,14 +1,29 @@
 import { GoogleGenAI } from "@google/genai";
 import { searchManual } from "./manual-search";
-import type { AnswerResult, ManualCitation, WebSource } from "./types";
+import { searchTelegramKb } from "./telegram-search";
+import type {
+  AnswerResult,
+  ManualCitation,
+  TelegramCitation,
+  WebSource,
+} from "./types";
+
+export const TELEGRAM_DISCLAIMER =
+  "This answer was not found in the Maxus Mifa 7 Owner's Manual. It is sourced from the SG Maxus Owners Telegram Group Knowledge Base (owner community reports, Jun 2024 – Dec 2026) — please verify with an authorized SAIC Maxus Service Dealer.";
 
 export const INTERNET_DISCLAIMER =
-  "This answer was not found in the Maxus Mifa 7 Owner's Manual. It was retrieved from the internet — please verify with an authorized SAIC Maxus Service Dealer.";
+  "This answer was not found in the Maxus Mifa 7 Owner's Manual or the Telegram Owner Discussion knowledge base. It was retrieved from the internet — please verify with an authorized SAIC Maxus Service Dealer.";
 
 interface ManualStageResponse {
   foundInManual: boolean;
   answer: string;
   citations: ManualCitation[];
+}
+
+interface TelegramStageResponse {
+  foundInTelegram: boolean;
+  answer: string;
+  sectionIds: string[];
 }
 
 export interface ClusteredTopic {
@@ -399,6 +414,7 @@ ${question}`;
       sourceType: "internet",
       disclaimer: INTERNET_DISCLAIMER,
       citations: [],
+      telegramCitations: [],
       sources,
     };
   } catch (err) {
@@ -420,10 +436,11 @@ ${question}`;
       return {
         question,
         answer:
-          "This information was not found in the Maxus Mifa 7 Owner's Manual, and live web search is temporarily unavailable. Please check an authorized SAIC Maxus dealer or website for the latest details.",
+          "This information was not found in the Maxus Mifa 7 Owner's Manual or the Telegram Owner Discussion knowledge base, and live web search is temporarily unavailable. Please check an authorized SAIC Maxus dealer or website for the latest details.",
         sourceType: "internet",
         disclaimer: INTERNET_DISCLAIMER,
         citations: [],
+        telegramCitations: [],
         sources: [],
       };
     }
@@ -436,7 +453,7 @@ ${question}`;
       .join("\n\n");
 
     const synthesisPrompt = `You are a helpful automotive assistant for the SAIC Maxus Mifa 7.
-The user's question was NOT found in the official Owner's Manual. Answer the question in clear, concise English using ONLY the live web search snippets below.
+The user's question was NOT found in the official Owner's Manual or the Telegram Owner Discussion knowledge base. Answer the question in clear, concise English using ONLY the live web search snippets below.
 Do NOT invent numbers or facts that are not in the snippets. If the snippets only give partial details, state what is known and advise checking an authorized SAIC Maxus dealer for confirmation.
 
 USER QUESTION:
@@ -459,20 +476,106 @@ ${webContext}`;
       sourceType: "internet",
       disclaimer: INTERNET_DISCLAIMER,
       citations: [],
+      telegramCitations: [],
       sources: webResults.map((r) => ({ title: r.title, url: r.url })),
     };
   }
 }
 
 /**
- * Full two-stage Mifa Agent pipeline:
- * 1) Strictly check the official Maxus Mifa 7 Owner's Manual first.
- * 2) If not found in the manual, search the internet and clearly inform the user with sources.
+ * Stage 2: Strictly answer using ONLY the retrieved SG Maxus Owners Telegram Group
+ * Knowledge Base sections (secondary source after the Official Owner's Manual).
+ */
+async function answerFromTelegramOnly(
+  ai: GoogleGenAI,
+  question: string
+): Promise<{ foundInTelegram: boolean; answer: string; telegramCitations: TelegramCitation[] }> {
+  const retrieved = searchTelegramKb(question, 6);
+  if (retrieved.length === 0) {
+    return { foundInTelegram: false, answer: "", telegramCitations: [] };
+  }
+
+  const contextBlock = retrieved
+    .map(
+      (item, idx) =>
+        `[Section ${idx + 1} | ID: ${item.chunk.id} | Title: ${item.chunk.section}]\n${item.chunk.text}`
+    )
+    .join("\n\n");
+
+  const prompt = `You are the SAIC Maxus Mifa 7 Technical Assistant.
+The user's question was NOT found in the official Owner's Manual. Now check whether the retrieved excerpts from the **SG Maxus Owners Telegram Group Knowledge Base** directly answer the question.
+
+RULES:
+1. Respond ONLY in clear, helpful English using EXCLUSIVELY the Telegram Knowledge Base excerpts below.
+2. Do NOT guess or use outside knowledge. If the excerpts do NOT directly answer the user's question, set "foundInTelegram" to false and "answer" to "".
+3. Preserve reliability tags when present ([C&C-CONFIRMED], [CONSENSUS], [SINGLE REPORT], [DISPUTED], [AI-RELAYED]). For [DISPUTED] topics, mention the differing views fairly rather than stating one side as settled fact.
+4. Mention relevant dates, vehicle variant (Luxury/Premium/Elite/Premium 2026), and member/message attributions (e.g. [Name, YYYY-MM-DD, #msgID]) when helpful.
+5. In "sectionIds", list the exact ID string(s) from the [Section ... | ID: ...] headers you used.
+6. Return ONLY valid JSON with this exact schema:
+{
+  "foundInTelegram": boolean,
+  "answer": string,
+  "sectionIds": string[]
+}
+
+USER QUESTION:
+${question}
+
+TELEGRAM KNOWLEDGE BASE EXCERPTS:
+${contextBlock}`;
+
+  const response = await generateWithRetry(ai, {
+    model: getModelName(),
+    contents: prompt,
+    config: {
+      temperature: 0.1,
+      responseMimeType: "application/json",
+    },
+  });
+
+  const text = response.text?.trim() || "";
+  const parsed = parseJsonSafely<TelegramStageResponse>(text);
+
+  if (!parsed || !parsed.foundInTelegram || !parsed.answer?.trim()) {
+    return { foundInTelegram: false, answer: "", telegramCitations: [] };
+  }
+
+  const chunkById = new Map(retrieved.map((r) => [r.chunk.id, r.chunk]));
+  const seen = new Set<string>();
+  const telegramCitations: TelegramCitation[] = [];
+
+  for (const id of parsed.sectionIds ?? []) {
+    const chunk = chunkById.get(String(id).trim());
+    if (!chunk || seen.has(chunk.id)) continue;
+    seen.add(chunk.id);
+    telegramCitations.push({ id: chunk.id, section: chunk.section });
+  }
+
+  if (telegramCitations.length === 0 && retrieved.length > 0) {
+    telegramCitations.push({
+      id: retrieved[0].chunk.id,
+      section: retrieved[0].chunk.section,
+    });
+  }
+
+  return {
+    foundInTelegram: true,
+    answer: parsed.answer.trim(),
+    telegramCitations,
+  };
+}
+
+/**
+ * Full three-tier Mifa Agent pipeline:
+ * 1) Official Maxus Mifa 7 Owner's Manual FIRST.
+ * 2) SG Maxus Owners Telegram Discussion Knowledge Base SECOND.
+ * 3) Live Internet Search THIRD (with disclaimer and source links).
  */
 export async function askMifaAgent(question: string): Promise<AnswerResult> {
   const trimmed = question.trim();
   const ai = getGenAI();
 
+  // Tier 1: Official Owner's Manual
   const manualStage = await answerFromManualOnly(ai, trimmed);
   if (manualStage.foundInManual) {
     return {
@@ -480,10 +583,26 @@ export async function askMifaAgent(question: string): Promise<AnswerResult> {
       answer: manualStage.answer,
       sourceType: "manual",
       citations: manualStage.citations,
+      telegramCitations: [],
       sources: [],
     };
   }
 
+  // Tier 2: Telegram Owner Discussion Knowledge Base
+  const telegramStage = await answerFromTelegramOnly(ai, trimmed);
+  if (telegramStage.foundInTelegram) {
+    return {
+      question: trimmed,
+      answer: telegramStage.answer,
+      sourceType: "telegram",
+      disclaimer: TELEGRAM_DISCLAIMER,
+      citations: [],
+      telegramCitations: telegramStage.telegramCitations,
+      sources: [],
+    };
+  }
+
+  // Tier 3: Live Internet Search
   return answerFromInternet(ai, trimmed);
 }
 

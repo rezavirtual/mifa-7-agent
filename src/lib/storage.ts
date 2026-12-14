@@ -166,6 +166,15 @@ export async function logQuestion(
       source_type: sourceType,
     });
     if (!error) return;
+    // Graceful fallback if existing Supabase check constraint predates 'telegram'
+    if (sourceType === "telegram") {
+      const retry = await supabase.from("questions").insert({
+        question: question.trim(),
+        normalized_question: normalized,
+        source_type: "internet",
+      });
+      if (!retry.error) return;
+    }
   }
 
   const store = readLocalStore();
@@ -214,7 +223,12 @@ export async function getTopFaqs(): Promise<FaqPayload> {
         category: String(row.category || "General"),
         question: String(row.question),
         answer: String(row.answer),
-        sourceType: row.source_type === "internet" ? "internet" : "manual",
+        sourceType:
+          row.source_type === "telegram"
+            ? "telegram"
+            : row.source_type === "internet"
+            ? "internet"
+            : "manual",
         citations: Array.isArray(row.citations) ? row.citations : [],
         sources: Array.isArray(row.sources) ? row.sources : [],
         askCount: Number(row.ask_count || 0),
