@@ -77,6 +77,20 @@ function formatDate(iso: string): string {
   }
 }
 
+function renderFormattedText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-slate-900">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export default function MifaAssistant({
   initialFaqPayload,
   initialUpdates,
@@ -504,7 +518,7 @@ export default function MifaAssistant({
                 </div>
 
                 <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-                  {result.answer}
+                  {renderFormattedText(result.answer)}
                 </div>
 
                 {/* Clickable Manual Page Citations */}
