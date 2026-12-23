@@ -11,7 +11,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Maxus MIFA 7 & MIFA 9 Technical Assistant (Singapore)",
   description:
-    "Singapore technical & ownership AI assistant for SAIC Maxus MIFA 7 and MIFA 9. Grounded strictly in official manuals, Cycle & Carriage Singapore specs, SG Owners Telegram Knowledge Base, verified Singapore sources, and YouTube video guides.",
+    "Independent Singapore technical & ownership AI assistant for Maxus MIFA 7 and MIFA 9. Grounded in official manuals, published SG specs, SG Owners Telegram Knowledge Base, verified Singapore sources, and YouTube video guides.",
 };
 
 export default function RootLayout({

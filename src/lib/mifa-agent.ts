@@ -21,10 +21,10 @@ import type {
 } from "./types";
 
 export const TELEGRAM_DISCLAIMER =
-  "This answer was not found in the official Owner's Manual or Cycle & Carriage Singapore spec sheets. It is sourced from the SG Maxus Owners Telegram Group Knowledge Base (verified community reports, Jun 2024 – Dec 2026) — please verify with Cycle & Carriage Singapore.";
+  "This answer was not found in the official Owner's Manual or published specification sheets. It is sourced from the SG Maxus Owners Telegram Group Knowledge Base (community reports, Jun 2024 – Dec 2026) — please verify with an authorised service centre.";
 
 export const INTERNET_DISCLAIMER =
-  "This answer was not found in the official Owner's Manual or Telegram Owner Discussion knowledge base. It was retrieved strictly from verified reliable Singapore & official automotive sources — please confirm with Cycle & Carriage Singapore.";
+  "This answer was not found in the official Owner's Manual or Telegram Owner Discussion knowledge base. It was retrieved strictly from verified reliable Singapore & public automotive sources — please confirm with an authorised service centre.";
 
 interface OfficialStageResponse {
   foundInOfficial: boolean;
@@ -163,13 +163,13 @@ async function answerFromOfficialSources(
           .join("\n\n")
       : "(None)";
 
-  const prompt = `You are the official Singapore Technical Assistant for SAIC Maxus MIFA 7 and MIFA 9 (Right-Hand Drive, Cycle & Carriage Singapore).
+  const prompt = `You are an independent Singapore Technical Assistant for Maxus MIFA 7 and MIFA 9 owners (Right-Hand Drive).
 Target model for this question: ${modelDisplayName(model)}.
 
-Answer the user's question STRICTLY and EXCLUSIVELY based on the official excerpts below.
+Answer the user's question STRICTLY and EXCLUSIVELY based on the reference excerpts below.
 
 RULES:
-1. Respond ONLY in clear, helpful English tailored to Singapore drivers (RHD, S$, Cat A/Cat B COE, Cycle & Carriage Singapore, Type 2 / CCS2).
+1. Respond ONLY in clear, helpful English tailored to Singapore drivers (RHD, S$, Cat A/Cat B COE, Type 2 / CCS2).
 2. NEVER mix up MIFA 7 and MIFA 9 specifications. Do NOT use MIFA 7 Owner's Manual pages to answer MIFA 9-specific technical questions.
 3. Do NOT use any outside knowledge or assumptions. If the excerpts below do NOT clearly and directly answer the user's question, set "foundInOfficial" to false and "answer" to "".
 4. If found, set "foundInOfficial" to true, give a clear, practical answer (include safety notes/steps when present), and cite:
@@ -189,7 +189,7 @@ ${question}
 OFFICIAL MIFA 7 OWNER'S MANUAL EXCERPTS:
 ${manualBlock}
 
-OFFICIAL CYCLE & CARRIAGE SINGAPORE / SAIC MAXUS REFERENCES:
+PUBLISHED SINGAPORE SPECIFICATION REFERENCES:
 ${officialBlock}`;
 
   const response = await generateWithRetry(ai, {
@@ -521,7 +521,7 @@ ${question}`;
       model,
       answer:
         response.text?.trim() ||
-        "I could not find a verified answer from official or reliable Singapore sources. Please contact Cycle & Carriage Singapore (239 Alexandra Road) for confirmation.",
+        "I could not find a verified answer from official or reliable Singapore sources. Please consult an authorised service centre for confirmation.",
       sourceType: "internet",
       disclaimer: INTERNET_DISCLAIMER,
       citations: [],
@@ -534,7 +534,7 @@ ${question}`;
       question,
       model,
       answer:
-        "This question was not covered in the official Owner's Manual, Cycle & Carriage SG reference sheets, or Telegram Owner Knowledge Base, and no verified reliable online source could be retrieved right now. Please contact Cycle & Carriage Singapore for confirmation.",
+        "This question was not covered in the official Owner's Manual, published specification sheets, or Telegram Owner Knowledge Base, and no verified reliable online source could be retrieved right now. Please consult an authorised service centre for confirmation.",
       sourceType: "internet",
       disclaimer: INTERNET_DISCLAIMER,
       citations: [],

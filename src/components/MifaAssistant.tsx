@@ -28,7 +28,7 @@ import type {
   VideoGuide,
 } from "@/lib/types";
 
-const APP_VERSION = "v1.2.0";
+const APP_VERSION = "v1.2.1";
 const LAST_UPDATED_FALLBACK = "2026-12-23T00:00:00.000Z";
 
 type ResourceTab = "faq" | "videos" | "updates" | null;
@@ -50,8 +50,8 @@ const EXAMPLE_QUESTIONS: Array<{ label: string; text: string; model: VehicleMode
     model: "mifa9",
   },
   {
-    label: "C&C servicing prices",
-    text: "How much is Cycle & Carriage servicing for MIFA 7 and MIFA 9?",
+    label: "SG servicing costs",
+    text: "What are the servicing intervals and published costs for MIFA 7 and MIFA 9 in Singapore?",
     model: "both",
   },
 ];
@@ -320,7 +320,7 @@ export default function MifaAssistant({
       >
         <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-slate-600 sm:px-6">
           <span className="font-medium text-slate-800">
-            Singapore · Cycle &amp; Carriage (RHD)
+            Singapore · Independent Owner&apos;s Guide (RHD)
           </span>
           <div className="flex items-center gap-4">
             <a
@@ -352,9 +352,9 @@ export default function MifaAssistant({
             Maxus MIFA 7 &amp; MIFA 9 Assistant
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            Answers from official manuals &amp; Cycle &amp; Carriage SG first,
-            then the SG Owners Telegram Knowledge Base and verified Singapore
-            sources.
+            Independent personal guide for Singapore owners. Answers come from
+            official manuals &amp; published specs first, then the SG Owners
+            Telegram Knowledge Base and verified Singapore sources.
           </p>
           <p className="mt-2.5 text-xs text-slate-500">
             Please read the{" "}
@@ -491,8 +491,7 @@ export default function MifaAssistant({
                 <div className="flex items-center gap-2 border-b border-emerald-100 bg-emerald-50/70 px-5 py-2.5 text-xs font-medium text-emerald-800">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>
-                    Official Source · Owner&apos;s Manual / Cycle &amp; Carriage
-                    SG
+                    Official Source · Owner&apos;s Manual / Published SG Specs
                   </span>
                 </div>
               ) : result.sourceType === "telegram" ? (
@@ -504,8 +503,8 @@ export default function MifaAssistant({
                     </span>
                   </div>
                   <p className="mt-1 text-sky-800">
-                    Community owner reports — please verify with Cycle &amp;
-                    Carriage Singapore.
+                    Community owner reports — please verify with an authorised
+                    service centre.
                   </p>
                 </div>
               ) : (
@@ -518,8 +517,8 @@ export default function MifaAssistant({
                     </span>
                   </div>
                   <p className="mt-1 text-amber-800">
-                    Retrieved from verified Singapore &amp; official sources —
-                    confirm with Cycle &amp; Carriage Singapore.
+                    Retrieved from verified Singapore &amp; public automotive
+                    sources — confirm with an authorised service centre.
                   </p>
                 </div>
               )}
@@ -921,8 +920,8 @@ export default function MifaAssistant({
           {activeTab === "updates" && (
             <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs text-slate-500">
-                Auto-refreshed daily from Cycle &amp; Carriage SG, Sgcarmart
-                &amp; OneShift · Last synced{" "}
+                Auto-refreshed daily from verified Singapore automotive &amp;
+                public sources · Last synced{" "}
                 {formatDate(initialUpdates.lastUpdatedAt)}
               </div>
               <div className="divide-y divide-slate-200">
@@ -974,19 +973,21 @@ export default function MifaAssistant({
             <strong className="font-semibold text-slate-800">
               Disclaimer:
             </strong>{" "}
-            This website is provided for general informational purposes only for
-            Singapore Maxus MIFA 7 and MIFA 9 owners. Responses are AI-assisted
-            and may be incomplete or inaccurate. Always verify critical
-            procedures against the official SAIC Maxus Owner&apos;s Manual or
-            consult Cycle &amp; Carriage Singapore (Authorised Distributor). The
-            developer assumes no responsibility or liability for any vehicle
-            damage, personal injury, or loss arising from the use of information
-            on this site.
+            This website is an <strong>independent personal project</strong> and
+            is <strong>not affiliated with, endorsed by, or connected to</strong>{" "}
+            SAIC Maxus or any authorised distributor or dealer. It is provided
+            for general informational purposes only for Singapore Maxus MIFA 7
+            and MIFA 9 owners. Responses are AI-assisted and may be incomplete
+            or inaccurate. Always verify critical procedures against the
+            official Owner&apos;s Manual or consult an authorised service
+            centre. The developer assumes no responsibility or liability for any
+            vehicle damage, personal injury, or loss arising from the use of
+            information on this site.
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
             <span>
-              Maxus MIFA 7 &amp; MIFA 9 Assistant · Singapore (Cycle &amp;
-              Carriage, 239 Alexandra Rd)
+              Maxus MIFA 7 &amp; MIFA 9 Assistant · Independent Personal Project
+              (Singapore)
             </span>
             <span className="font-medium text-slate-600">
               {APP_VERSION} · Last updated {formatDate(lastUpdatedIso)}
@@ -1129,7 +1130,8 @@ export default function MifaAssistant({
 
             <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
               <span className="text-[11px] text-slate-500">
-                Community reports (Jun 2024 – Dec 2026) · Verify with C&amp;C
+                Community reports (Jun 2024 – Dec 2026) · Verify with an
+                authorised service centre
               </span>
               <button
                 type="button"
