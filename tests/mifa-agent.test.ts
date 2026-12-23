@@ -127,3 +127,79 @@ describe("Seeded Top 20 FAQ & Local Storage Fallback", () => {
     assert.equal(r3.remaining, 0);
   });
 });
+
+import { isReliableSourceUrl } from "../src/lib/reliable-sources";
+import {
+  detectModelFromQuery,
+  getAllVideoGuides,
+  matchRelevantVideos,
+  searchOfficialSgKb,
+} from "../src/lib/sg-official-search";
+import { getSeedUpdates } from "../src/lib/storage";
+
+describe("Singapore Reliable Sources, MIFA 9 Official KB & YouTube Guides", () => {
+  it("allows only verified reliable Singapore & official domains", () => {
+    assert.equal(
+      isReliableSourceUrl("https://www.cyclecarriage.com/sg/maxus/mifa9"),
+      true
+    );
+    assert.equal(
+      isReliableSourceUrl("https://www.sgcarmart.com/new-cars/info/21733/maxus-mifa-9-electric"),
+      true
+    );
+    assert.equal(
+      isReliableSourceUrl("https://www.straitstimes.com/life/motoring/maxus"),
+      true
+    );
+    assert.equal(
+      isReliableSourceUrl("https://random-unverified-car-blog.xyz/mifa9"),
+      false
+    );
+  });
+
+  it("auto-detects MIFA 7 vs MIFA 9 from user questions", () => {
+    assert.equal(detectModelFromQuery("What is the MIFA 9 height?"), "mifa9");
+    assert.equal(detectModelFromQuery("Mifa 7 charging time"), "mifa7");
+    assert.equal(detectModelFromQuery("Compare MIFA 7 vs MIFA 9"), "both");
+    assert.equal(detectModelFromQuery("Charging time", "mifa9"), "mifa9");
+  });
+
+  it("retrieves MIFA 9 official Singapore specs and C&C servicing menu", () => {
+    const mifa9Specs = searchOfficialSgKb(
+      "MIFA 9 height dimensions battery range",
+      "mifa9"
+    );
+    assert.ok(mifa9Specs.length > 0);
+    assert.equal(mifa9Specs[0].section.id, "mifa9-sg-specs-2026");
+
+    const servicing = searchOfficialSgKb(
+      "Cycle and Carriage servicing price coolant",
+      "both"
+    );
+    assert.ok(servicing.some((s) => s.section.id === "sg-servicing-pricing"));
+  });
+
+  it("matches relevant verified YouTube Video Guides for MIFA 7 & MIFA 9", () => {
+    const all = getAllVideoGuides();
+    assert.ok(all.length >= 10);
+    for (const v of all) {
+      assert.match(v.url, /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]+$/);
+    }
+
+    const mifa9Charging = matchRelevantVideos("MIFA 9 DC fast charging", "mifa9", 2);
+    assert.ok(mifa9Charging.length > 0);
+    assert.ok(mifa9Charging.every((v) => v.model === "mifa9"));
+
+    const mifa7Elite = matchRelevantVideos("MIFA 7 Elite review Singapore", "mifa7", 2);
+    assert.ok(mifa7Elite.length > 0);
+    assert.ok(mifa7Elite.every((v) => v.model === "mifa7"));
+  });
+
+  it("loads verified Latest Singapore Updates seed data", () => {
+    const updates = getSeedUpdates();
+    assert.ok(updates.items.length >= 4);
+    for (const item of updates.items) {
+      assert.equal(isReliableSourceUrl(item.sourceUrl), true);
+    }
+  });
+});

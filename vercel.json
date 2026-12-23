@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/refresh-updates",
+      "schedule": "0 2 * * *"
+    },
+    {
       "path": "/api/cron/update-faq",
       "schedule": "0 3 * * 1"
     }

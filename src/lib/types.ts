@@ -1,3 +1,5 @@
+export type VehicleModel = "both" | "mifa7" | "mifa9";
+
 export type AnswerSourceType = "manual" | "telegram" | "internet" | "unknown";
 
 export interface ManualChunk {
@@ -34,9 +36,33 @@ export interface TelegramIndex {
   chunks: TelegramChunk[];
 }
 
+export interface OfficialSgSection {
+  id: string;
+  model: VehicleModel;
+  category: string;
+  section: string;
+  sourceName: string;
+  sourceUrl: string;
+  text: string;
+}
+
+export interface OfficialSgKb {
+  title: string;
+  updatedAt: string;
+  market: string;
+  sections: OfficialSgSection[];
+}
+
 export interface ManualCitation {
   section: string;
   page: number;
+}
+
+export interface OfficialSgCitation {
+  id: string;
+  section: string;
+  sourceName: string;
+  sourceUrl: string;
 }
 
 export interface TelegramCitation {
@@ -49,14 +75,45 @@ export interface WebSource {
   url: string;
 }
 
+export interface VideoGuide {
+  id: string;
+  model: "mifa7" | "mifa9";
+  category: string;
+  title: string;
+  channel: string;
+  youtubeId: string;
+  url: string;
+  published: string;
+  summary: string;
+  tags: string[];
+}
+
+export interface LatestUpdateItem {
+  id: string;
+  model: VehicleModel;
+  date: string;
+  title: string;
+  summary: string;
+  sourceName: string;
+  sourceUrl: string;
+}
+
+export interface LatestUpdatesPayload {
+  lastUpdatedAt: string;
+  items: LatestUpdateItem[];
+}
+
 export interface AnswerResult {
   question: string;
+  model: VehicleModel;
   answer: string;
   sourceType: AnswerSourceType;
   disclaimer?: string;
   citations: ManualCitation[];
+  officialCitations: OfficialSgCitation[];
   telegramCitations: TelegramCitation[];
   sources: WebSource[];
+  videos: VideoGuide[];
 }
 
 export interface FaqItem {

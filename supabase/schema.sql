@@ -84,8 +84,16 @@ begin
 end;
 $$;
 
+-- 5. Daily auto-refreshed Latest Singapore Updates (MIFA 7 & MIFA 9)
+create table if not exists public.latest_updates (
+  id text primary key default 'default',
+  items jsonb not null default '[]'::jsonb,
+  last_updated_at timestamptz not null default now()
+);
+
 -- Enable Row Level Security (API uses service_role key on server routes only)
 alter table public.questions enable row level security;
 alter table public.faqs enable row level security;
 alter table public.faq_metadata enable row level security;
 alter table public.rate_limits enable row level security;
+alter table public.latest_updates enable row level security;

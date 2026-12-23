@@ -1,0 +1,50 @@
+{
+  "lastUpdatedAt": "2026-12-23T00:00:00.000Z",
+  "items": [
+    {
+      "id": "sg-update-dec-2026-pricing",
+      "model": "both",
+      "date": "Dec 2026",
+      "title": "Singapore Dec 2026 Pricing & Packages (MIFA 7 Elite & MIFA 9)",
+      "summary": "Cycle & Carriage Singapore lists MIFA 7 Elite (Cat A, 77 kWh) from ~S$204,999–S$210,999 with 10-year battery warranty, and the refreshed MIFA 9 (Cat B, 90 kWh) from ~S$279,999–S$283,999 with 10-year battery warranty and servicing promotions.",
+      "sourceName": "OneShift Singapore",
+      "sourceUrl": "https://www.oneshift.com/new-cars/maxus/"
+    },
+    {
+      "id": "sg-update-dec-2026-faqs",
+      "model": "both",
+      "date": "Dec 2026",
+      "title": "Official Cycle & Carriage Singapore Maxus FAQs Published",
+      "summary": "Cycle & Carriage published updated Singapore FAQs confirming MIFA 7 Elite 77 kWh charging times (4 hr 40 min 20–80% on 11 kW AC; ~30 min on 120 kW DC), WLTP range (410 km combined / 550 km city), and fleet/shuttle suitability for MIFA 7 & MIFA 9.",
+      "sourceName": "Cycle & Carriage Singapore",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus/News/maxus-faqs"
+    },
+    {
+      "id": "sg-update-2026-service-menu",
+      "model": "both",
+      "date": "2026",
+      "title": "Official EV Service Menu Rates for MIFA 7 & MIFA 9",
+      "summary": "Published Cycle & Carriage EV Service Menu rates: MIFA 7 Service A S$121 / Service B S$265 (60,000 km coolant S$261, brake fluid S$128); MIFA 9 Service A S$121 / Service B S$298.",
+      "sourceName": "Cycle & Carriage Singapore",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus/servicecatalogue/ev-service-menu"
+    },
+    {
+      "id": "sg-update-2026-mifa9-facelift",
+      "model": "mifa9",
+      "date": "2026",
+      "title": "Facelifted Maxus MIFA 9 in Singapore with Full-Width LED Bar & Hi MAXUS App",
+      "summary": "The updated MIFA 9 features a new full-width front LED light bar, 19-inch alloy wheels, 12.3-inch digital displays, Hi MAXUS app connectivity, 220V outlet + V2L, and up to 430 km WLTP combined (565 km city) range.",
+      "sourceName": "Cycle & Carriage Singapore",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus/mifa9"
+    },
+    {
+      "id": "sg-update-2026-mifa7-elite-review",
+      "model": "mifa7",
+      "date": "Apr 2026",
+      "title": "Maxus MIFA 7 Elite (Cat A) Launched & Reviewed in Singapore",
+      "summary": "Cycle & Carriage introduced the more accessible Category A MIFA 7 Elite variant (108 kW, 77 kWh, 960p cameras, Hi MAXUS app), reviewed by Sgcarmart and OneShift as a practical 7-seater family EV.",
+      "sourceName": "Sgcarmart",
+      "sourceUrl": "https://www.sgcarmart.com/articles/car-reviews/maxus-mifa-7-elite-review-38692"
+    }
+  ]
+}

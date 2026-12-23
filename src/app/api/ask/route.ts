@@ -16,10 +16,15 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => null)) as {
       question?: unknown;
+      model?: unknown;
     } | null;
 
     const rawQuestion =
       typeof body?.question === "string" ? body.question.trim() : "";
+    const model =
+      body?.model === "mifa7" || body?.model === "mifa9"
+        ? body.model
+        : "both";
 
     if (rawQuestion.length < 3) {
       return NextResponse.json(
@@ -54,7 +59,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await askMifaAgent(rawQuestion);
+    const result = await askMifaAgent(rawQuestion, model);
 
     // Log question asynchronously (best-effort) for the weekly Top 20 FAQ job
     await logQuestion(rawQuestion, result.sourceType).catch(() => {});

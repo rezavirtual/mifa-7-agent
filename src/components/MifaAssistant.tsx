@@ -12,18 +12,33 @@ import {
   Info,
   Loader2,
   MessageSquare,
+  Newspaper,
+  Play,
   Search,
   Send,
   ShieldCheck,
   X,
+  Youtube,
 } from "lucide-react";
-import type { AnswerResult, FaqPayload } from "@/lib/types";
+import type {
+  AnswerResult,
+  FaqPayload,
+  LatestUpdatesPayload,
+  VehicleModel,
+  VideoGuide,
+} from "@/lib/types";
 
-const EXAMPLE_QUESTIONS = [
-  "How long does slow charging take?",
-  "What if the yellow TPMS light stays on?",
-  "Is the Mifa 7 battery NCM or LFP?",
-  "Where is the VIN and OBD port located?",
+const EXAMPLE_QUESTIONS: Array<{ text: string; model: VehicleModel }> = [
+  { text: "How long does slow charging take?", model: "mifa7" },
+  { text: "Is the Mifa 7 battery NCM or LFP?", model: "mifa7" },
+  {
+    text: "What are the MIFA 9 specs and height for Singapore carparks?",
+    model: "mifa9",
+  },
+  {
+    text: "How much is Cycle & Carriage servicing for MIFA 7 and MIFA 9?",
+    model: "both",
+  },
 ];
 
 interface ManualPageDetail {
@@ -45,12 +60,14 @@ interface TelegramSectionDetail {
 
 interface MifaAssistantProps {
   initialFaqPayload: FaqPayload;
+  initialUpdates: LatestUpdatesPayload;
+  videoGuides: VideoGuide[];
   manualPages: number;
 }
 
 function formatDate(iso: string): string {
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat("en-SG", {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -62,18 +79,28 @@ function formatDate(iso: string): string {
 
 export default function MifaAssistant({
   initialFaqPayload,
+  initialUpdates,
+  videoGuides,
   manualPages,
 }: MifaAssistantProps) {
+  const [selectedModel, setSelectedModel] = useState<VehicleModel>("both");
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnswerResult | null>(null);
 
+  // Collapsible sections (hidden by default for clean single-page UX)
   const [faqPayload] = useState<FaqPayload>(initialFaqPayload);
   const [faqSectionOpen, setFaqSectionOpen] = useState(false);
   const [faqQuery, setFaqQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [openRank, setOpenRank] = useState<number | null>(null);
+
+  const [videosOpen, setVideosOpen] = useState(false);
+  const [videoModelFilter, setVideoModelFilter] =
+    useState<VehicleModel>("both");
+
+  const [updatesOpen, setUpdatesOpen] = useState(false);
 
   // Manual reference preview modal state
   const [activeRef, setActiveRef] = useState<{
@@ -97,7 +124,6 @@ export default function MifaAssistant({
     Record<string, TelegramSectionDetail>
   >({});
 
-  // Close open reference modal on Escape key
   useEffect(() => {
     if (!activeRef && !activeTgRef) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -193,10 +219,17 @@ export default function MifaAssistant({
     });
   }, [faqPayload.faqs, faqQuery, selectedCategory]);
 
-  async function submitQuestion(textToAsk: string) {
+  const filteredVideos = useMemo(() => {
+    if (videoModelFilter === "both") return videoGuides;
+    return videoGuides.filter((v) => v.model === videoModelFilter);
+  }, [videoGuides, videoModelFilter]);
+
+  async function submitQuestion(textToAsk: string, modelOverride?: VehicleModel) {
     const trimmed = textToAsk.trim();
     if (trimmed.length < 3 || loading) return;
 
+    const modelToUse = modelOverride ?? selectedModel;
+    if (modelOverride) setSelectedModel(modelOverride);
     setQuestion(trimmed);
     setLoading(true);
     setError(null);
@@ -205,7 +238,7 @@ export default function MifaAssistant({
       const res = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: trimmed }),
+        body: JSON.stringify({ question: trimmed, model: modelToUse }),
       });
 
       const data = await res.json();
@@ -238,29 +271,42 @@ export default function MifaAssistant({
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <a
-              href="/mifa-7-owner-manual.pdf"
-              download="Maxus-Mifa-7-Owner-Manual.pdf"
-              title="Download the official SAIC Maxus Mifa 7 Owner's Manual (PDF)"
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 transition hover:bg-emerald-100 hover:text-emerald-800"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>Official Owner&apos;s Manual ({manualPages} pages)</span>
-              <Download className="h-3.5 w-3.5 ml-0.5" />
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/mifa-7-owner-manual.pdf"
+                download="Maxus-Mifa-7-Owner-Manual.pdf"
+                title="Download the official SAIC Maxus MIFA 7 Owner's Manual (PDF)"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 transition hover:bg-emerald-100 hover:text-emerald-800"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>MIFA 7 Manual ({manualPages}p)</span>
+                <Download className="h-3 w-3 ml-0.5" />
+              </a>
+              <a
+                href="https://cms-assets.cyclecarriage.com/media/260315/fnantb/mifa-9-facelift-brochure-and-spec-sheet-low-res.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open Official Cycle & Carriage Singapore MIFA 9 Facelift Brochure & Spec Sheet (PDF)"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 transition hover:bg-emerald-100 hover:text-emerald-800"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>MIFA 9 SG Brochure (PDF)</span>
+                <ExternalLink className="h-3 w-3 ml-0.5" />
+              </a>
+            </div>
             <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-600/20">
-              Beta
+              Beta · Singapore
             </span>
           </div>
 
-          <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-            Maxus Mifa 7 Technical Assistant
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+            Maxus MIFA 7 &amp; MIFA 9 Technical Assistant
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Ask any technical or ownership question about the SAIC Maxus Mifa 7.
-            Answers come strictly from the official Owner&apos;s Manual first,
-            followed by the SG Maxus Owners Telegram Discussion Knowledge Base
-            and live internet search — always citing the source.
+            Built for Singapore owners (Cycle &amp; Carriage RHD). Answers come
+            strictly from official manuals &amp; SG spec sheets first, followed
+            by the SG Maxus Owners Telegram Knowledge Base and verified reliable
+            Singapore sources — plus relevant YouTube video guides.
           </p>
 
           {/* Short Beta Notice */}
@@ -284,27 +330,60 @@ export default function MifaAssistant({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 space-y-8">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 space-y-6">
         {/* Ask Box */}
         <section aria-label="Ask a question">
           <form
             onSubmit={handleFormSubmit}
             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
           >
-            <label
-              htmlFor="mifa-question"
-              className="block text-sm font-medium text-slate-800"
-            >
-              Ask a question about your Maxus Mifa 7
-            </label>
+            {/* Model Selector */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="mifa-question"
+                className="text-sm font-medium text-slate-800"
+              >
+                Ask a technical or Singapore ownership question
+              </label>
+              <div
+                role="group"
+                aria-label="Select Maxus model"
+                className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs"
+              >
+                {(
+                  [
+                    { id: "both", label: "All Models" },
+                    { id: "mifa7", label: "MIFA 7" },
+                    { id: "mifa9", label: "MIFA 9" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSelectedModel(opt.id)}
+                    className={`rounded-md px-2.5 py-1 font-medium transition ${
+                      selectedModel === opt.id
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <div className="mt-2.5 flex flex-col gap-2.5 sm:flex-row">
+            <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
               <input
                 id="mifa-question"
                 type="text"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="e.g., How do I jump-start the 12V battery or reset a warning light?"
+                placeholder={
+                  selectedModel === "mifa9"
+                    ? "e.g., What is the MIFA 9 height for Singapore carparks or DC charging time?"
+                    : "e.g., How long does slow charging take, or how much is C&C servicing?"
+                }
                 maxLength={500}
                 disabled={loading}
                 className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 disabled:bg-slate-50"
@@ -333,13 +412,13 @@ export default function MifaAssistant({
               <span className="text-xs text-slate-500 mr-1">Try:</span>
               {EXAMPLE_QUESTIONS.map((sample) => (
                 <button
-                  key={sample}
+                  key={sample.text}
                   type="button"
                   disabled={loading}
-                  onClick={() => submitQuestion(sample)}
+                  onClick={() => submitQuestion(sample.text, sample.model)}
                   className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 disabled:opacity-50"
                 >
-                  {sample}
+                  {sample.text}
                 </button>
               ))}
             </div>
@@ -350,7 +429,8 @@ export default function MifaAssistant({
             <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-sm">
               <Loader2 className="h-4 w-4 animate-spin text-slate-900 shrink-0" />
               <span>
-                Checking the official Maxus Mifa 7 Owner&apos;s Manual first...
+                Checking official manuals, Cycle &amp; Carriage Singapore specs,
+                and verified sources...
               </span>
             </div>
           )}
@@ -377,7 +457,8 @@ export default function MifaAssistant({
                 <div className="flex items-center gap-2 border-b border-emerald-100 bg-emerald-50/80 px-5 py-3 text-xs font-medium text-emerald-800">
                   <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
                   <span>
-                    Answered from the Official Maxus Mifa 7 Owner&apos;s Manual
+                    Answered from Official Sources (Owner&apos;s Manual / Cycle
+                    &amp; Carriage Singapore)
                   </span>
                 </div>
               ) : result.sourceType === "telegram" ? (
@@ -385,12 +466,12 @@ export default function MifaAssistant({
                   <MessageSquare className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-sky-900">
-                      Not found in the Official Owner&apos;s Manual — Answered
-                      from Telegram Owner Discussion
+                      Not found in Official Manuals — Answered from SG Telegram
+                      Owner Discussion
                     </p>
                     <p className="mt-0.5 text-sky-800">
                       {result.disclaimer ||
-                        "This answer was not found in the official manual and comes from the SG Maxus Owners Telegram Group Knowledge Base. Please verify with an authorized SAIC Maxus Service Dealer."}
+                        "Sourced from the SG Maxus Owners Telegram Group Knowledge Base. Please verify with Cycle & Carriage Singapore."}
                     </p>
                   </div>
                 </div>
@@ -399,21 +480,29 @@ export default function MifaAssistant({
                   <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-amber-900">
-                      Not found in the Official Owner&apos;s Manual or Telegram
-                      Discussion — Answered from the Internet
+                      Not found in Official Manuals or Telegram KB — Answered
+                      from Verified Reliable Sources
                     </p>
                     <p className="mt-0.5 text-amber-800">
                       {result.disclaimer ||
-                        "This answer was not found in the official manual or Telegram Discussion knowledge base and was retrieved from online sources. Please verify with an authorized SAIC Maxus Service Dealer."}
+                        "Retrieved strictly from verified Singapore and official automotive sources. Please confirm with Cycle & Carriage Singapore."}
                     </p>
                   </div>
                 </div>
               )}
 
               <div className="p-5 sm:p-6">
-                <h2 className="text-base font-semibold text-slate-900">
-                  {result.question}
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {result.question}
+                  </h2>
+                  {result.model && result.model !== "both" && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-slate-700">
+                      {result.model === "mifa9" ? "MIFA 9" : "MIFA 7"}
+                    </span>
+                  )}
+                </div>
+
                 <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
                   {result.answer}
                 </div>
@@ -422,7 +511,7 @@ export default function MifaAssistant({
                 {result.citations.length > 0 && (
                   <div className="mt-5 border-t border-slate-100 pt-4">
                     <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                      Manual References{" "}
+                      Owner&apos;s Manual References{" "}
                       <span className="normal-case font-normal text-slate-400">
                         (click to view excerpt)
                       </span>
@@ -443,6 +532,31 @@ export default function MifaAssistant({
                     </div>
                   </div>
                 )}
+
+                {/* Official Cycle & Carriage Singapore References */}
+                {result.officialCitations &&
+                  result.officialCitations.length > 0 && (
+                    <div className="mt-5 border-t border-slate-100 pt-4">
+                      <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                        Official Singapore References
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {result.officialCitations.map((c) => (
+                          <a
+                            key={c.id}
+                            href={c.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/60 px-2.5 py-1.5 text-xs font-medium text-emerald-900 transition hover:border-emerald-400 hover:bg-emerald-100/70"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+                            <span>{c.sourceName}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                 {/* Clickable Telegram Discussion Citations */}
                 {result.telegramCitations &&
@@ -472,11 +586,11 @@ export default function MifaAssistant({
                     </div>
                   )}
 
-                {/* Internet Sources */}
+                {/* Verified Reliable Internet Sources */}
                 {result.sources.length > 0 && (
                   <div className="mt-5 border-t border-slate-100 pt-4">
                     <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                      Internet Sources
+                      Verified Reliable Sources
                     </p>
                     <ul className="mt-2 space-y-1.5">
                       {result.sources.map((src) => (
@@ -496,9 +610,244 @@ export default function MifaAssistant({
                     </ul>
                   </div>
                 )}
+
+                {/* Related YouTube Video Guides */}
+                {result.videos && result.videos.length > 0 && (
+                  <div className="mt-5 border-t border-slate-100 pt-4">
+                    <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-slate-500">
+                      <Youtube className="h-4 w-4 text-red-600" />
+                      Related Video Guides (YouTube)
+                    </p>
+                    <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                      {result.videos.map((v) => (
+                        <a
+                          key={v.id}
+                          href={v.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 transition hover:border-slate-300 hover:bg-white"
+                        >
+                          <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-900">
+                            <img
+                              src={`https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`}
+                              alt={v.title}
+                              className="h-full w-full object-cover opacity-90 transition group-hover:scale-105 group-hover:opacity-100"
+                              loading="lazy"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center">
+                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-red-600/90 text-white shadow">
+                                <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+                              </span>
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <span className="inline-block rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700">
+                              {v.model === "mifa9" ? "MIFA 9" : "MIFA 7"} ·{" "}
+                              {v.channel}
+                            </span>
+                            <p className="mt-1 line-clamp-2 text-xs font-medium text-slate-900 group-hover:text-blue-700">
+                              {v.title}
+                            </p>
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </article>
           )}
+        </section>
+
+        {/* Collapsible YouTube Video Guides Library */}
+        <section aria-labelledby="videos-heading">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <button
+              type="button"
+              onClick={() => setVideosOpen((prev) => !prev)}
+              aria-expanded={videosOpen}
+              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-slate-50/80"
+            >
+              <div className="flex items-start gap-3">
+                <Youtube className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                <div>
+                  <h2
+                    id="videos-heading"
+                    className="text-base font-semibold tracking-tight text-slate-900"
+                  >
+                    YouTube Video Guides ({videoGuides.length})
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Curated Singapore reviews, interior walkthroughs, and DC/AC
+                    charging guides for MIFA 7 &amp; MIFA 9
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
+                <span>{videosOpen ? "Hide Videos" : "Browse Videos"}</span>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-500 transition-transform ${
+                    videosOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </span>
+            </button>
+
+            {videosOpen && (
+              <div className="border-t border-slate-200 p-5 space-y-4">
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: "both", label: `All (${videoGuides.length})` },
+                      {
+                        id: "mifa7",
+                        label: `MIFA 7 (${
+                          videoGuides.filter((v) => v.model === "mifa7").length
+                        })`,
+                      },
+                      {
+                        id: "mifa9",
+                        label: `MIFA 9 (${
+                          videoGuides.filter((v) => v.model === "mifa9").length
+                        })`,
+                      },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setVideoModelFilter(tab.id)}
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                        videoModelFilter === tab.id
+                          ? "bg-slate-900 text-white"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {filteredVideos.map((v) => (
+                    <a
+                      key={v.id}
+                      href={v.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-sm"
+                    >
+                      <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                        <img
+                          src={`https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`}
+                          alt={v.title}
+                          className="h-full w-full object-cover opacity-90 transition group-hover:scale-105 group-hover:opacity-100"
+                          loading="lazy"
+                        />
+                        <span className="absolute left-2.5 top-2.5 rounded-md bg-slate-900/80 px-2 py-0.5 text-[10px] font-semibold uppercase text-white">
+                          {v.model === "mifa9" ? "MIFA 9" : "MIFA 7"}
+                        </span>
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-red-600/90 text-white shadow-md transition group-hover:scale-110">
+                            <Play className="h-4 w-4 fill-current ml-0.5" />
+                          </span>
+                        </span>
+                      </div>
+                      <div className="p-3">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                          <span className="font-medium text-slate-700">
+                            {v.channel}
+                          </span>
+                          <span>{v.published}</span>
+                        </div>
+                        <p className="mt-1 text-xs font-semibold text-slate-900 group-hover:text-blue-700">
+                          {v.title}
+                        </p>
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
+                          {v.summary}
+                        </p>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Collapsible Latest Singapore Updates (Auto-updated daily) */}
+        <section aria-labelledby="updates-heading">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <button
+              type="button"
+              onClick={() => setUpdatesOpen((prev) => !prev)}
+              aria-expanded={updatesOpen}
+              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-slate-50/80"
+            >
+              <div className="flex items-start gap-3">
+                <Newspaper className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                <div>
+                  <h2
+                    id="updates-heading"
+                    className="text-base font-semibold tracking-tight text-slate-900"
+                  >
+                    Latest Singapore Updates (MIFA 7 &amp; MIFA 9)
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Auto-refreshed daily from Cycle &amp; Carriage SG,
+                    Sgcarmart &amp; OneShift
+                    {initialUpdates.lastUpdatedAt
+                      ? ` · Last synced ${formatDate(
+                          initialUpdates.lastUpdatedAt
+                        )}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
+                <span>{updatesOpen ? "Hide Updates" : "View Updates"}</span>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-500 transition-transform ${
+                    updatesOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </span>
+            </button>
+
+            {updatesOpen && (
+              <div className="divide-y divide-slate-200 border-t border-slate-200">
+                {initialUpdates.items.map((u) => (
+                  <div key={u.id} className="px-5 py-4">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold uppercase text-slate-700">
+                        {u.model === "mifa9"
+                          ? "MIFA 9"
+                          : u.model === "mifa7"
+                          ? "MIFA 7"
+                          : "MIFA 7 & 9"}
+                      </span>
+                      <span className="text-slate-500">{u.date}</span>
+                    </div>
+                    <h3 className="mt-1.5 text-sm font-semibold text-slate-900">
+                      {u.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      {u.summary}
+                    </p>
+                    <a
+                      href={u.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                    >
+                      <span>Source: {u.sourceName}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
         {/* Collapsible Top 20 FAQ Section (Hidden by default) */}
@@ -513,12 +862,12 @@ export default function MifaAssistant({
               <div>
                 <h2
                   id="faq-heading"
-                  className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg"
+                  className="text-base font-semibold tracking-tight text-slate-900"
                 >
                   Top 20 Frequently Asked Questions
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Updated weekly from top Mifa 7 questions
+                  Updated weekly from top owner questions
                   {faqPayload.lastUpdatedAt
                     ? ` · Last updated ${formatDate(faqPayload.lastUpdatedAt)}`
                     : ""}
@@ -536,7 +885,6 @@ export default function MifaAssistant({
 
             {faqSectionOpen && (
               <div className="border-t border-slate-200">
-                {/* Filter & Categories */}
                 <div className="space-y-3 bg-slate-50/60 px-5 py-4">
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -571,7 +919,6 @@ export default function MifaAssistant({
                   </div>
                 </div>
 
-                {/* Accordion Items */}
                 <div className="divide-y divide-slate-200 border-t border-slate-200">
                   {filteredFaqs.length === 0 ? (
                     <div className="p-6 text-center text-sm text-slate-500">
@@ -619,7 +966,7 @@ export default function MifaAssistant({
                                   ) : (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
                                       <Globe className="h-3 w-3" />
-                                      Internet Source
+                                      Verified Web Source
                                     </span>
                                   )}
                                 </div>
@@ -643,10 +990,9 @@ export default function MifaAssistant({
                               )}
                               {item.sourceType === "internet" && (
                                 <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                                  <strong>Note:</strong> Not found in the
-                                  official Maxus Mifa 7 Owner&apos;s Manual or
-                                  Telegram Discussion. Sourced from the
-                                  internet.
+                                  <strong>Note:</strong> Sourced from verified
+                                  reliable Singapore web sources (not the
+                                  official Owner&apos;s Manual).
                                 </div>
                               )}
                               <p className="whitespace-pre-line">
@@ -723,19 +1069,19 @@ export default function MifaAssistant({
                 Full Disclaimer (Beta Site):
               </strong>{" "}
               This website is currently in <strong>Beta</strong> and is provided
-              for general informational purposes only. Responses are AI-assisted
-              and may be incomplete or inaccurate. Always verify critical
-              procedures against the official SAIC Maxus Mifa 7 Owner&apos;s
-              Manual or consult an authorized SAIC Maxus Service Dealer. The
-              developer assumes no responsibility or liability for any vehicle
-              damage, personal injury, or loss arising from the use of
-              information on this site.
+              for general informational purposes only for Singapore Maxus MIFA 7
+              and MIFA 9 owners. Responses are AI-assisted and may be incomplete
+              or inaccurate. Always verify critical procedures against the
+              official SAIC Maxus Owner&apos;s Manual or consult Cycle &amp;
+              Carriage Singapore (Authorised Distributor). The developer assumes
+              no responsibility or liability for any vehicle damage, personal
+              injury, or loss arising from the use of information on this site.
             </p>
           </div>
           <p className="text-center">
-            SAIC Maxus Mifa 7 Technical Assistant (Beta) · Always consult an
-            authorized SAIC Maxus Service Dealer for safety-critical repairs and
-            warranty service.
+            SAIC Maxus MIFA 7 &amp; MIFA 9 Technical Assistant (Singapore ·
+            Beta) · Authorised Distributor: Cycle &amp; Carriage Singapore (239
+            Alexandra Road)
           </p>
         </div>
       </footer>
@@ -757,7 +1103,7 @@ export default function MifaAssistant({
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                   <BookOpen className="h-3.5 w-3.5" />
-                  <span>Owner&apos;s Manual · Page {activeRef.page}</span>
+                  <span>MIFA 7 Owner&apos;s Manual · Page {activeRef.page}</span>
                 </div>
                 <h3
                   id="ref-modal-title"

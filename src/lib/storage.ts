@@ -6,6 +6,8 @@ import type {
   AnswerSourceType,
   FaqItem,
   FaqPayload,
+  LatestUpdateItem,
+  LatestUpdatesPayload,
   RateLimitResult,
 } from "./types";
 
@@ -313,3 +315,59 @@ export async function saveTopFaqs(
   store.totalQuestionsProcessed = totalQuestionsProcessed;
   writeLocalStore(store);
 }
+
+const SEED_UPDATES_PATH = path.join(
+  process.cwd(),
+  "data",
+  "latest-updates.json"
+);
+
+export function getSeedUpdates(): LatestUpdatesPayload {
+  const raw = fs.readFileSync(SEED_UPDATES_PATH, "utf-8");
+  return JSON.parse(raw) as LatestUpdatesPayload;
+}
+
+export async function getLatestUpdates(): Promise<LatestUpdatesPayload> {
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("latest_updates")
+        .select("*")
+        .eq("id", "default")
+        .maybeSingle();
+
+      if (!error && data && Array.isArray(data.items) && data.items.length > 0) {
+        return {
+          lastUpdatedAt: data.last_updated_at || new Date().toISOString(),
+          items: data.items as LatestUpdateItem[],
+        };
+      }
+    } catch {
+      // Table may not exist yet; fall back cleanly to seeded JSON
+    }
+  }
+
+  return getSeedUpdates();
+}
+
+export async function saveLatestUpdates(
+  items: LatestUpdateItem[]
+): Promise<void> {
+  if (items.length === 0) return;
+  const nowIso = new Date().toISOString();
+
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      await supabase.from("latest_updates").upsert({
+        id: "default",
+        items,
+        last_updated_at: nowIso,
+      });
+    } catch {
+      // Ignore if table not created yet
+    }
+  }
+}
+

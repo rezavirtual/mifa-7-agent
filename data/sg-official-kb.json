@@ -1,0 +1,70 @@
+{
+  "title": "Official Cycle & Carriage Singapore & SAIC Maxus Reference (MIFA 7 & MIFA 9)",
+  "updatedAt": "2026-12-23",
+  "market": "Singapore (RHD) — Cycle & Carriage Singapore (Authorised Distributor)",
+  "sections": [
+    {
+      "id": "mifa9-sg-specs-2026",
+      "model": "mifa9",
+      "category": "Specifications & Powertrain",
+      "section": "Maxus MIFA 9 (Singapore) — Official Specs & 2026 Facelift",
+      "sourceName": "Cycle & Carriage Singapore — Maxus MIFA 9",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus/mifa9",
+      "text": "The SAIC Maxus MIFA 9 sold by Cycle & Carriage Singapore is a full-size 7-seater pure electric luxury MPV (Category B COE). Powertrain: single front-wheel-drive electric motor producing 180 kW (241–245 bhp) and 350 Nm of torque, 0–100 km/h in ~9.2 seconds. Battery: 90 kWh high-voltage battery delivering up to 430 km WLTP combined range (up to 565 km WLTP City driving). Charging: Type 2 / CCS2 (Singapore standard), up to 11 kW AC charging and DC fast charging from 20–80% in approximately 30 minutes. Exterior dimensions: 5,270 mm (L) × 2,000 mm (W) × 1,840 mm (H), wheelbase 3,200 mm, 19-inch alloy wheels. Note for Singapore carparks: height is 1.84 m (check older multi-storey carparks with 1.8 m or 1.9 m clearance limits). The 2026 facelift introduced a full-width front LED light bar, upgraded cabin tech (12.3-inch or 10.25-inch digital driver display + 12.3-inch touchscreen), Hi MAXUS app connectivity, electric 2nd-row captain seats with foldable tables and sunshades, split-folding 3rd row (space for up to four suitcases), front boot (frunk), 220V interior power outlet, and Vehicle-to-Load (V2L) capability."
+    },
+    {
+      "id": "mifa9-sg-safety-adas",
+      "model": "mifa9",
+      "category": "Safety & ADAS",
+      "section": "Maxus MIFA 9 (Singapore) — Safety & Driver Assistance Systems",
+      "sourceName": "Cycle & Carriage Singapore — Maxus MIFA 9",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus/mifa9",
+      "text": "Standard intelligent safety and driver assistance features on the Singapore Maxus MIFA 9 include: 360° panoramic surround-view camera for tight Singapore carpark manoeuvres, Blind Spot Assist, Adaptive Cruise Control (ACC), Lane Keep Assist (LKA), Autonomous Emergency Braking (AEB), and Rear Cross Traffic Alert (RCTA) for reversing out of parking lots. Always refer to the official MIFA 9 Driver's Handbook for system limitations and warning indicators."
+    },
+    {
+      "id": "mifa9-brochure-handbook",
+      "model": "mifa9",
+      "category": "Official Documents",
+      "section": "Maxus MIFA 9 — Official Brochure, Spec Sheet & Driver's Handbook",
+      "sourceName": "Cycle & Carriage Singapore — MIFA 9 Facelift Brochure PDF",
+      "sourceUrl": "https://cms-assets.cyclecarriage.com/media/260315/fnantb/mifa-9-facelift-brochure-and-spec-sheet-low-res.pdf",
+      "text": "Cycle & Carriage Singapore publishes the official MIFA 9 Facelift Brochure & Spec Sheet PDF covering Luxury and Premium trims, dimensions (5,270 × 2,000 × 1,840 mm, 3,200 mm wheelbase), 90 kWh battery, 10-year / 200,000 km battery warranty, and interior cockpit layout. The SAIC MAXUS MIFA 9 Driver's Handbook covers safety precautions (SRS airbags, seat belts, high-voltage battery safety), daily/weekly maintenance schedules, chassis/fluid specifications, and emergency procedures."
+    },
+    {
+      "id": "mifa7-sg-elite-2026",
+      "model": "mifa7",
+      "category": "Specifications & Powertrain",
+      "section": "Maxus MIFA 7 Elite & Premium (Singapore) — Official 2026 Specs",
+      "sourceName": "Cycle & Carriage Singapore — Maxus Singapore FAQs (Dec 2026)",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus/News/maxus-faqs",
+      "text": "In Singapore, Cycle & Carriage offers the Maxus MIFA 7 as a 7-seater pure electric MPV tailored for Category A COE (108 kW / 145 bhp, 350 Nm torque; earlier/Cat B variants output 180 kW). The MIFA 7 Elite (introduced March 2026) uses a 77 kWh battery rated at 410 km WLTP combined range (up to 550 km WLTP City), charging 20–80% in about 4 hours 40 minutes on 11 kW AC or about 30 minutes on up to 120 kW DC fast charging. The MIFA 7 Luxury / Premium (90 kWh) offers up to 480 km WLTP combined range. Dimensions: 4,907 mm (L) × 1,885 mm (W) × 1,756–1,768 mm (H), wheelbase 2,975 mm — comfortably fitting Singapore 1.8 m height-limit carparks. Both MIFA 7 Elite and 2026 refreshed Premium support the Hi MAXUS connected app."
+    },
+    {
+      "id": "sg-servicing-pricing",
+      "model": "both",
+      "category": "Servicing & Maintenance",
+      "section": "Cycle & Carriage Singapore — Official EV Service Menu Pricing (MIFA 7 & MIFA 9)",
+      "sourceName": "Cycle & Carriage Singapore — EV Service Menu",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus/servicecatalogue/ev-service-menu",
+      "text": "Official Cycle & Carriage Singapore published EV Service Menu prices (check latest C&C schedule for GST/promo updates): For Maxus MIFA 7: Service A is S$121, Service B is S$265, Coolant Replacement (every 60,000 km) is S$261, and Brake Fluid Replacement (every 60,000 km) is S$128. For Maxus MIFA 9: Service A is S$121 and Service B is S$298 (with periodic 60,000 km coolant and brake fluid servicing). Authorised Maxus showroom in Singapore: Cycle & Carriage Maxus, 239 Alexandra Road, Singapore. Always book servicing appointments online through Cycle & Carriage Singapore to maintain full warranty coverage."
+    },
+    {
+      "id": "sg-warranty-charging",
+      "model": "both",
+      "category": "Warranty & Singapore EV Ownership",
+      "section": "Singapore Warranty, COE Categories & Charging Standards (MIFA 7 & MIFA 9)",
+      "sourceName": "Cycle & Carriage Singapore — Maxus Singapore",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus",
+      "text": "Warranty in Singapore: Cycle & Carriage provides up to a 10-year / 200,000 km high-voltage battery warranty on MIFA 7 and MIFA 9 packages (confirm exact vehicle warranty and free servicing duration on your specific sales agreement, as Flexi vs Standard packages differ). COE Categories in Singapore: MIFA 7 Cat A variants are software-tuned to 108 kW (≤110 kW LTA Cat A EV threshold), while MIFA 9 (180 kW) falls under Category B COE. Charging in Singapore: Both MIFA 7 and MIFA 9 use Singapore's standard Type 2 (AC, up to 11 kW) and CCS2 (DC, up to 120 kW) ports, compatible with SP Mobility, Charge+, CDG Engie, Shell Recharge, and major public/condo chargers across Singapore and Malaysia."
+    },
+    {
+      "id": "sg-mifa7-vs-mifa9",
+      "model": "both",
+      "category": "Comparison",
+      "section": "MIFA 7 vs MIFA 9 in Singapore — Key Differences",
+      "sourceName": "Cycle & Carriage Singapore — Model Comparison",
+      "sourceUrl": "https://www.cyclecarriage.com/sg/maxus/model-comparison?model=MIFA%209",
+      "text": "Key differences for Singapore buyers and owners comparing MIFA 7 vs MIFA 9: 1) Size & Carpark Fit: MIFA 7 is 4,907 × 1,885 × 1,756–1,768 mm (fits 1.8 m carparks easily); MIFA 9 is larger at 5,270 × 2,000 × 1,840 mm (tighter in older SG multi-storey carparks and over 1.8 m tall). 2) COE & Power: MIFA 7 is available in Cat A COE (108 kW / 145 bhp); MIFA 9 is Cat B COE (180 kW / 241–245 bhp). 3) Battery & Range: MIFA 7 offers 77 kWh (Elite, 410 km WLTP) or 90 kWh (Luxury/Premium, 480 km WLTP); MIFA 9 uses 90 kWh (430 km WLTP combined / 565 km WLTP City). 4) Boot & Charge Port: MIFA 7 has its charging port at the front and no frunk; MIFA 9 has a front boot (frunk) and rear-side charging port, plus larger VIP 2nd-row captain seats and a 220V cabin outlet. 5) Pricing (Dec 2026 SG): MIFA 7 Elite starts around S$186,999–S$210,999 with COE depending on package/COE bid; MIFA 9 starts around S$279,999–S$283,999 with COE."
+    }
+  ]
+}

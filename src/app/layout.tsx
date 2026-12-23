@@ -9,9 +9,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Maxus Mifa 7 Technical Assistant",
+  title: "Maxus MIFA 7 & MIFA 9 Technical Assistant (Singapore)",
   description:
-    "Ask any technical question about the SAIC Maxus Mifa 7. Answers are grounded in the official Owner's Manual, with clearly labeled internet fallback and a weekly-updated Top 20 FAQ.",
+    "Singapore technical & ownership AI assistant for SAIC Maxus MIFA 7 and MIFA 9. Grounded strictly in official manuals, Cycle & Carriage Singapore specs, SG Owners Telegram Knowledge Base, verified Singapore sources, and YouTube video guides.",
 };
 
 export default function RootLayout({
