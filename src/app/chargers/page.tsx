@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
+import fs from "node:fs";
+import path from "node:path";
 import ChargersDirectory from "@/components/ChargersDirectory";
-import { getPublicChargers } from "@/lib/storage";
-
-export const dynamic = "force-dynamic";
+import type { PublicCarpark } from "@/lib/types";
 
 export const metadata: Metadata = {
-  title: "Singapore Public EV Chargers — Maxus MIFA Assistant SG (MMAS)",
+  title:
+    "Singapore EV Chargers & Public Carparks — Maxus MIFA Assistant SG (MMAS)",
   description:
-    "Simple, friendly sortable and filterable table of public EV charging hubs across Singapore compatible with Maxus MIFA 7 and MIFA 9 (Type 2 AC & CCS2 DC), refreshed daily.",
+    "External Singapore live EV charger maps and a verified searchable, sortable, and filterable table of Singapore public carparks with parking rates, height limits, and EV availability.",
 };
 
-export default async function ChargersPage() {
-  const payload = await getPublicChargers();
-  return (
-    <ChargersDirectory
-      chargers={payload.chargers}
-      lastRefreshedAt={payload.lastRefreshedAt}
-    />
-  );
+function loadPublicCarparks(): PublicCarpark[] {
+  const filePath = path.join(process.cwd(), "data", "sg-carparks.json");
+  const raw = fs.readFileSync(filePath, "utf-8");
+  return JSON.parse(raw) as PublicCarpark[];
+}
+
+export default function ChargersPage() {
+  const carparks = loadPublicCarparks();
+  return <ChargersDirectory carparks={carparks} />;
 }

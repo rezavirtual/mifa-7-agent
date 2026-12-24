@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       "./data/video-guides.json",
       "./data/latest-updates.json",
       "./data/sg-ev-chargers.json",
+      "./data/sg-carparks.json",
       "./data/seed-faq.json",
     ],
   },

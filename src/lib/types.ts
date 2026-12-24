@@ -160,3 +160,16 @@ export interface PublicChargersPayload {
   lastRefreshedAt: string;
   chargers: PublicCharger[];
 }
+
+export interface PublicCarpark {
+  id: string;
+  name: string;
+  address: string;
+  region: "Central" | "East" | "West" | "North" | "Northeast";
+  parkingRate: string;
+  heightLimit: string;
+  evAvailability: string;
+  sourceUrl: string;
+  notes: string;
+}
+

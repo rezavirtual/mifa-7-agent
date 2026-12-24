@@ -203,24 +203,34 @@ describe("Singapore Reliable Sources, MIFA 9 Official KB & YouTube Guides", () =
     }
   });
 
-  it("loads Singapore Public EV Chargers directory covering all 5 regions", async () => {
+  it("loads verified Singapore Public Carparks directory covering all 5 regions", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const raw = fs.readFileSync(
-      path.join(process.cwd(), "data", "sg-ev-chargers.json"),
+      path.join(process.cwd(), "data", "sg-carparks.json"),
       "utf-8"
     );
-    const chargers = JSON.parse(raw) as Array<{
+    const carparks = JSON.parse(raw) as Array<{
       id: string;
       name: string;
+      address: string;
       region: string;
-      operator: string;
-      connectors: string[];
+      parkingRate: string;
+      heightLimit: string;
+      evAvailability: string;
+      sourceUrl: string;
     }>;
-    assert.ok(chargers.length >= 15);
-    const regions = new Set(chargers.map((c) => c.region));
+    assert.ok(carparks.length >= 25);
+    const regions = new Set(carparks.map((c) => c.region));
     for (const r of ["Central", "East", "West", "North", "Northeast"]) {
-      assert.ok(regions.has(r), `Expected region ${r} in chargers directory`);
+      assert.ok(regions.has(r), `Expected region ${r} in carparks directory`);
+    }
+    for (const c of carparks) {
+      assert.ok(c.name.trim().length > 0);
+      assert.ok(c.parkingRate.trim().length > 0);
+      assert.ok(c.heightLimit.trim().length > 0);
+      assert.ok(c.evAvailability.trim().length > 0);
+      assert.match(c.sourceUrl, /^https:\/\//);
     }
   });
 });
