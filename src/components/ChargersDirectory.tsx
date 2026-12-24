@@ -8,6 +8,8 @@ import {
   ArrowUp,
   ArrowUpDown,
   ExternalLink,
+  Info,
+  MapPin,
   Navigation,
   RotateCcw,
   Search,
@@ -97,6 +99,30 @@ export default function ChargersDirectory({
   // Sorting state
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+
+  // Hover popover state for location details (address + MIFA tip)
+  const [hoveredDetail, setHoveredDetail] = useState<{
+    charger: PublicCharger;
+    top: number;
+    left: number;
+    placeAbove: boolean;
+  } | null>(null);
+
+  function showRowDetail(
+    charger: PublicCharger,
+    el: HTMLElement
+  ) {
+    const rect = el.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const placeAbove = spaceBelow < 170;
+    const maxLeft = Math.max(16, window.innerWidth - 336);
+    setHoveredDetail({
+      charger,
+      top: placeAbove ? rect.top - 8 : rect.bottom + 8,
+      left: Math.min(Math.max(16, rect.left + 16), maxLeft),
+      placeAbove,
+    });
+  }
 
   const regions = useMemo(
     () => ["All", ...Array.from(new Set(chargers.map((c) => c.region))).sort()],
@@ -583,28 +609,30 @@ export default function ChargersDirectory({
                     return (
                       <tr
                         key={c.id}
-                        className="align-top transition hover:bg-slate-50/80"
+                        onMouseEnter={(e) => showRowDetail(c, e.currentTarget)}
+                        onMouseLeave={() => setHoveredDetail(null)}
+                        onFocus={(e) => showRowDetail(c, e.currentTarget)}
+                        onBlur={() => setHoveredDetail(null)}
+                        className="align-middle transition-colors hover:bg-emerald-50/75"
                       >
-                        <td className="px-4 py-3.5 max-w-[260px]">
-                          <p className="font-semibold text-slate-900">
-                            {c.name}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-slate-500">
-                            {c.address}
-                          </p>
-                          <p className="mt-1 text-[11px] leading-snug text-slate-500">
-                            {c.mifaNote}
-                          </p>
+                        <td className="px-4 py-3 max-w-[260px]">
+                          <div className="inline-flex items-center gap-1.5 font-semibold text-slate-900 cursor-default">
+                            <span>{c.name}</span>
+                            <Info
+                              className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                              aria-hidden="true"
+                            />
+                          </div>
                         </td>
-                        <td className="px-3 py-3.5 whitespace-nowrap">
+                        <td className="px-3 py-3 whitespace-nowrap">
                           <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                             {c.region}
                           </span>
                         </td>
-                        <td className="px-3 py-3.5 whitespace-nowrap font-medium text-slate-800">
+                        <td className="px-3 py-3 whitespace-nowrap font-medium text-slate-800">
                           {c.operator}
                         </td>
-                        <td className="px-3 py-3.5 whitespace-nowrap">
+                        <td className="px-3 py-3 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                               c.speedType === "DC Fast"
@@ -616,10 +644,10 @@ export default function ChargersDirectory({
                             {c.speedType}
                           </span>
                         </td>
-                        <td className="px-3 py-3.5 text-slate-700">
+                        <td className="px-3 py-3 text-slate-700 whitespace-nowrap">
                           {c.powerKw}
                         </td>
-                        <td className="px-3 py-3.5 text-slate-700">
+                        <td className="px-3 py-3 text-slate-700">
                           <div className="flex flex-wrap gap-1">
                             {c.connectors.map((conn) => (
                               <span
@@ -631,7 +659,7 @@ export default function ChargersDirectory({
                             ))}
                           </div>
                         </td>
-                        <td className="px-3 py-3.5 text-slate-700">
+                        <td className="px-3 py-3 text-slate-700">
                           <p className="font-medium text-slate-900">
                             {c.appName}
                           </p>
@@ -639,7 +667,7 @@ export default function ChargersDirectory({
                             {c.typicalRate}
                           </p>
                         </td>
-                        <td className="px-3 py-3.5 text-right whitespace-nowrap">
+                        <td className="px-3 py-3 text-right whitespace-nowrap">
                           <a
                             href={mapsUrl}
                             target="_blank"
@@ -658,6 +686,32 @@ export default function ChargersDirectory({
             </table>
           </div>
         </section>
+
+        {/* Floating Mouseover Detail Popover (unclipped by table scroll) */}
+        {hoveredDetail && (
+          <div
+            role="tooltip"
+            style={{
+              top: hoveredDetail.top,
+              left: hoveredDetail.left,
+              transform: hoveredDetail.placeAbove
+                ? "translateY(-100%)"
+                : "none",
+            }}
+            className="pointer-events-none fixed z-50 w-80 rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-lg ring-1 ring-slate-900/5"
+          >
+            <p className="font-semibold text-slate-900">
+              {hoveredDetail.charger.name}
+            </p>
+            <p className="mt-1 flex items-start gap-1.5 text-slate-600">
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span>{hoveredDetail.charger.address}</span>
+            </p>
+            <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-600">
+              {hoveredDetail.charger.mifaNote}
+            </p>
+          </div>
+        )}
 
         {/* Live Islandwide Availability Maps */}
         <section
