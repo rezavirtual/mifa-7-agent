@@ -30,7 +30,7 @@ import type {
 } from "@/lib/types";
 import MmasLogo from "./MmasLogo";
 
-const APP_VERSION = "v1.4.0";
+const APP_VERSION = "v1.4.1";
 const LAST_UPDATED_FALLBACK = "2026-12-24T00:00:00.000Z";
 
 type ResourceTab = "faq" | "videos" | "updates" | null;

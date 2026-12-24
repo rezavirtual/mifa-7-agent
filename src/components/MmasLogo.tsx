@@ -21,7 +21,7 @@ export default function MmasLogo({ className = "" }: MmasLogoProps) {
         </span>
       </div>
       <img
-        src="/mmas-logo.png"
+        src="/mmas-logo.webp"
         alt="Maxus MIFA Assistant SG (MMAS) Logo"
         width={48}
         height={48}
