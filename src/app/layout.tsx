@@ -9,7 +9,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Maxus MIFA 7 & MIFA 9 Technical Assistant (Singapore)",
+  title: "Maxus MIFA Assistant SG (MMAS)",
   description:
     "Independent Singapore technical & ownership AI assistant for Maxus MIFA 7 and MIFA 9. Grounded in official manuals, published SG specs, SG Owners Telegram Knowledge Base, verified Singapore sources, and YouTube video guides.",
 };

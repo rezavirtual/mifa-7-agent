@@ -27,9 +27,10 @@ import type {
   VehicleModel,
   VideoGuide,
 } from "@/lib/types";
+import MmasLogo from "./MmasLogo";
 
-const APP_VERSION = "v1.2.1";
-const LAST_UPDATED_FALLBACK = "2026-12-23T00:00:00.000Z";
+const APP_VERSION = "v1.2.2";
+const LAST_UPDATED_FALLBACK = "2026-12-24T00:00:00.000Z";
 
 type ResourceTab = "faq" | "videos" | "updates" | null;
 
@@ -313,16 +314,13 @@ export default function MifaAssistant({
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50/70">
-      {/* Minimal Top Utility Bar */}
+      {/* Minimal Top Utility Bar with MMAS Logo in Top-Right Corner */}
       <nav
-        aria-label="Official documents"
+        aria-label="Official documents and branding"
         className="border-b border-slate-200/80 bg-white/90 backdrop-blur-xs"
       >
-        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-slate-600 sm:px-6">
-          <span className="font-medium text-slate-800">
-            Singapore · Independent Owner&apos;s Guide (RHD)
-          </span>
-          <div className="flex items-center gap-4">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5 text-xs text-slate-600 sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <a
               href="/mifa-7-owner-manual.pdf"
               download="Maxus-Mifa-7-Owner-Manual.pdf"
@@ -341,6 +339,7 @@ export default function MifaAssistant({
               <span>MIFA 9 Brochure</span>
             </a>
           </div>
+          <MmasLogo />
         </div>
       </nav>
 
@@ -349,7 +348,7 @@ export default function MifaAssistant({
         {/* Clean Centered Header */}
         <header className="text-center">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-            Maxus MIFA 7 &amp; MIFA 9 Assistant
+            Maxus MIFA Assistant SG (MMAS)
           </h1>
           <p className="mt-2 text-sm text-slate-600">
             Independent personal guide for Singapore owners. Answers come from
@@ -986,8 +985,7 @@ export default function MifaAssistant({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
             <span>
-              Maxus MIFA 7 &amp; MIFA 9 Assistant · Independent Personal Project
-              (Singapore)
+              Maxus MIFA Assistant SG (MMAS) · Independent Personal Project
             </span>
             <span className="font-medium text-slate-600">
               {APP_VERSION} · Last updated {formatDate(lastUpdatedIso)}

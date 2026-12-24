@@ -1,5 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0f172a"/>
-  <path d="M16 42V22h6l10 13 10-13h6v20h-6V31l-10 12-10-12v11h-6z" fill="#ffffff"/>
-  <circle cx="50" cy="14" r="5" fill="#10b981"/>
+  <defs>
+    <clipPath id="fav-clip">
+      <rect width="64" height="64" rx="14"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#fav-clip)">
+    <rect width="64" height="33" fill="#EF3340"/>
+    <rect y="33" width="64" height="31" fill="#FFFFFF"/>
+    <circle cx="14" cy="14" r="6" fill="#FFFFFF"/>
+    <circle cx="16.4" cy="14" r="5.3" fill="#EF3340"/>
+    <g fill="#FFFFFF">
+      <circle cx="20.6" cy="10.2" r="1.1"/>
+      <circle cx="23.5" cy="12.3" r="1.1"/>
+      <circle cx="22.4" cy="15.8" r="1.1"/>
+      <circle cx="18.8" cy="15.8" r="1.1"/>
+      <circle cx="17.7" cy="12.3" r="1.1"/>
+    </g>
+    <path d="M8 44 L8 35 C8 32 10 29.5 13.5 29.2 L38 29.2 C41.5 29.2 44.5 31 47.6 34.2 L54 35.6 C55.6 36 56.4 37.5 56.4 39.6 L56.4 44 C56.4 45 55.7 45.6 54.8 45.6 L9.6 45.6 C8.7 45.6 8 45 8 44 Z" fill="#0F172A"/>
+    <path d="M12.5 35.4 L12.9 31.8 C13 31.2 13.5 31 14.1 31 L37.2 31 C39.8 31 42 32.3 44.5 34.9 L44.9 35.4 Z" fill="#E2E8F0"/>
+    <rect x="51.2" y="37" width="4.8" height="2" rx="1" fill="#34D399"/>
+    <circle cx="19" cy="45.6" r="5.4" fill="#FFFFFF"/>
+    <circle cx="19" cy="45.6" r="4.1" fill="#0F172A"/>
+    <circle cx="19" cy="45.6" r="1.7" fill="#CBD5E1"/>
+    <circle cx="46" cy="45.6" r="5.4" fill="#FFFFFF"/>
+    <circle cx="46" cy="45.6" r="4.1" fill="#0F172A"/>
+    <circle cx="46" cy="45.6" r="1.7" fill="#CBD5E1"/>
+  </g>
 </svg>
