@@ -3,12 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
+  ArrowUpDown,
   ExternalLink,
-  MapPin,
   Navigation,
+  RotateCcw,
   Search,
-  Smartphone,
   Zap,
 } from "lucide-react";
 import MmasLogo from "./MmasLogo";
@@ -27,8 +29,16 @@ export interface PublicCharger {
   mifaNote: string;
 }
 
-const REGIONS = ["All", "Central", "East", "West", "North", "Northeast"] as const;
-const SPEEDS = ["All", "DC Fast", "AC Standard"] as const;
+type SortKey =
+  | "name"
+  | "region"
+  | "operator"
+  | "speedType"
+  | "powerKw"
+  | "connectors"
+  | "appName";
+
+type SortDir = "asc" | "desc";
 
 const LIVE_MAP_LINKS = [
   {
@@ -53,10 +63,17 @@ const LIVE_MAP_LINKS = [
   },
   {
     name: "LTA OneMotoring — EV Charging Info",
-    description: "Official Singapore EV charging standards & MyTransport.SG guide.",
+    description:
+      "Official Singapore EV charging standards & MyTransport.SG guide.",
     url: "https://onemotoring.lta.gov.sg/content/onemotoring/home/owning/electric-vehicle-charging.html",
   },
 ];
+
+function parseMaxKw(powerKw: string): number {
+  const nums = powerKw.match(/\d+(?:\.\d+)?/g);
+  if (!nums || nums.length === 0) return 0;
+  return Math.max(...nums.map(Number));
+}
 
 interface ChargersDirectoryProps {
   chargers: PublicCharger[];
@@ -65,32 +82,154 @@ interface ChargersDirectoryProps {
 export default function ChargersDirectory({
   chargers,
 }: ChargersDirectoryProps) {
-  const [query, setQuery] = useState("");
-  const [region, setRegion] = useState<(typeof REGIONS)[number]>("All");
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>("All");
-  const [operator, setOperator] = useState<string>("All");
+  // Global quick search
+  const [globalQuery, setGlobalQuery] = useState("");
 
-  const operators = useMemo(() => {
-    const unique = Array.from(new Set(chargers.map((c) => c.operator)));
-    return ["All", ...unique];
+  // Per-column filters
+  const [nameFilter, setNameFilter] = useState("");
+  const [regionFilter, setRegionFilter] = useState("All");
+  const [operatorFilter, setOperatorFilter] = useState("All");
+  const [speedFilter, setSpeedFilter] = useState("All");
+  const [powerFilter, setPowerFilter] = useState("");
+  const [connectorFilter, setConnectorFilter] = useState("All");
+  const [appFilter, setAppFilter] = useState("");
+
+  // Sorting state
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+
+  const regions = useMemo(
+    () => ["All", ...Array.from(new Set(chargers.map((c) => c.region))).sort()],
+    [chargers]
+  );
+
+  const operators = useMemo(
+    () => [
+      "All",
+      ...Array.from(new Set(chargers.map((c) => c.operator))).sort(),
+    ],
+    [chargers]
+  );
+
+  const connectorOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of chargers) {
+      for (const conn of c.connectors) set.add(conn);
+    }
+    return ["All", ...Array.from(set).sort()];
   }, [chargers]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return chargers.filter((c) => {
-      if (region !== "All" && c.region !== region) return false;
-      if (speed !== "All" && c.speedType !== speed) return false;
-      if (operator !== "All" && c.operator !== operator) return false;
-      if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.address.toLowerCase().includes(q) ||
-        c.operator.toLowerCase().includes(q) ||
-        c.region.toLowerCase().includes(q) ||
-        c.mifaNote.toLowerCase().includes(q)
-      );
+  function handleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      // Default power to highest-first when first clicked; others A-Z
+      setSortDir(key === "powerKw" ? "desc" : "asc");
+    }
+  }
+
+  function resetAllFilters() {
+    setGlobalQuery("");
+    setNameFilter("");
+    setRegionFilter("All");
+    setOperatorFilter("All");
+    setSpeedFilter("All");
+    setPowerFilter("");
+    setConnectorFilter("All");
+    setAppFilter("");
+  }
+
+  const hasActiveFilters = Boolean(
+    globalQuery.trim() ||
+      nameFilter.trim() ||
+      regionFilter !== "All" ||
+      operatorFilter !== "All" ||
+      speedFilter !== "All" ||
+      powerFilter.trim() ||
+      connectorFilter !== "All" ||
+      appFilter.trim()
+  );
+
+  const filteredAndSorted = useMemo(() => {
+    const gq = globalQuery.trim().toLowerCase();
+    const nf = nameFilter.trim().toLowerCase();
+    const pf = powerFilter.trim().toLowerCase();
+    const af = appFilter.trim().toLowerCase();
+
+    const list = chargers.filter((c) => {
+      if (regionFilter !== "All" && c.region !== regionFilter) return false;
+      if (operatorFilter !== "All" && c.operator !== operatorFilter)
+        return false;
+      if (speedFilter !== "All" && c.speedType !== speedFilter) return false;
+      if (
+        connectorFilter !== "All" &&
+        !c.connectors.includes(connectorFilter)
+      ) {
+        return false;
+      }
+      if (
+        nf &&
+        !`${c.name} ${c.address} ${c.mifaNote}`.toLowerCase().includes(nf)
+      ) {
+        return false;
+      }
+      if (pf && !c.powerKw.toLowerCase().includes(pf)) return false;
+      if (af && !`${c.appName} ${c.typicalRate}`.toLowerCase().includes(af)) {
+        return false;
+      }
+      if (gq) {
+        const hay =
+          `${c.name} ${c.address} ${c.region} ${c.operator} ${c.speedType} ${c.powerKw} ${c.connectors.join(" ")} ${c.appName} ${c.typicalRate} ${c.mifaNote}`.toLowerCase();
+        if (!hay.includes(gq)) return false;
+      }
+      return true;
     });
-  }, [chargers, query, region, speed, operator]);
+
+    const sorted = [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === "powerKw") {
+        cmp = parseMaxKw(a.powerKw) - parseMaxKw(b.powerKw);
+      } else if (sortKey === "connectors") {
+        cmp = a.connectors
+          .join(", ")
+          .localeCompare(b.connectors.join(", "), "en");
+      } else if (sortKey === "appName") {
+        cmp = `${a.appName} ${a.typicalRate}`.localeCompare(
+          `${b.appName} ${b.typicalRate}`,
+          "en"
+        );
+      } else {
+        cmp = a[sortKey].localeCompare(b[sortKey], "en");
+      }
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+
+    return sorted;
+  }, [
+    chargers,
+    globalQuery,
+    nameFilter,
+    regionFilter,
+    operatorFilter,
+    speedFilter,
+    powerFilter,
+    connectorFilter,
+    appFilter,
+    sortKey,
+    sortDir,
+  ]);
+
+  function SortIcon({ col }: { col: SortKey }) {
+    if (sortKey !== col) {
+      return <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />;
+    }
+    return sortDir === "asc" ? (
+      <ArrowUp className="h-3.5 w-3.5 text-slate-900" />
+    ) : (
+      <ArrowDown className="h-3.5 w-3.5 text-slate-900" />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50/70">
@@ -99,7 +238,7 @@ export default function ChargersDirectory({
         aria-label="Chargers navigation"
         className="border-b border-slate-200/80 bg-white/90 backdrop-blur-xs"
       >
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 text-xs sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 text-xs sm:px-6">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 font-medium text-slate-700 transition hover:text-slate-900"
@@ -111,9 +250,9 @@ export default function ChargersDirectory({
         </div>
       </nav>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-10 space-y-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 space-y-6">
         {/* Friendly Header */}
-        <header className="text-center">
+        <header className="mx-auto max-w-2xl text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
             <Zap className="h-3.5 w-3.5" />
             <span>Type 2 AC (up to 11 kW) · CCS2 DC (up to 120 kW)</span>
@@ -122,223 +261,403 @@ export default function ChargersDirectory({
             Singapore Public EV Chargers
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Simple guide to popular public charging hubs across Singapore for
-            Maxus MIFA 7 &amp; MIFA 9 drivers.
+            Click any column header to sort, or filter directly inside any
+            column below.
           </p>
         </header>
 
         {/* Quick MIFA Tip Strip */}
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-xs text-slate-600">
-            <span className="font-semibold text-slate-900">MIFA 7 tip:</span>{" "}
-            Front charging port · 1.76 m tall (fits standard 1.8 m SG carparks
-            comfortably).
+        <div className="mx-auto grid max-w-3xl gap-2.5 sm:grid-cols-2">
+          <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 text-xs text-slate-600">
+            <span className="font-semibold text-slate-900">MIFA 7:</span> Front
+            charging port · 1.76 m tall (fits 1.8 m SG carparks).
           </div>
-          <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-xs text-slate-600">
-            <span className="font-semibold text-slate-900">MIFA 9 tip:</span>{" "}
-            Rear-side charging port · 1.84 m tall (check ≥1.9 m height signs in
-            older carparks).
+          <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 text-xs text-slate-600">
+            <span className="font-semibold text-slate-900">MIFA 9:</span>{" "}
+            Rear-side port · 1.84 m tall (check ≥1.9 m clearance).
           </div>
         </div>
 
-        {/* Simple Search & Filter Card */}
-        <section
-          aria-label="Filter EV chargers"
-          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3.5 sm:p-5"
-        >
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        {/* Table Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search mall, estate, road, or operator (e.g., Tampines, Suntec, Charge+)..."
-              aria-label="Search public EV chargers"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              value={globalQuery}
+              onChange={(e) => setGlobalQuery(e.target.value)}
+              placeholder="Quick search all columns..."
+              aria-label="Quick search all charger columns"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-slate-500">
-              Region:
+          <div className="flex items-center gap-3 text-xs text-slate-500">
+            <span>
+              Showing{" "}
+              <strong className="text-slate-900">
+                {filteredAndSorted.length}
+              </strong>{" "}
+              of {chargers.length} hubs
             </span>
-            {REGIONS.map((r) => (
+            {hasActiveFilters && (
               <button
-                key={r}
                 type="button"
-                onClick={() => setRegion(r)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                  region === r
-                    ? "bg-slate-900 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                }`}
+                onClick={resetAllFilters}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
               >
-                {r}
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset filters</span>
               </button>
-            ))}
+            )}
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">
-                Speed:
-              </span>
-              {SPEEDS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setSpeed(s)}
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                    speed === s
-                      ? "bg-emerald-700 text-white"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="operator-select"
-                className="text-[11px] font-medium text-slate-500"
-              >
-                Operator:
-              </label>
-              <select
-                id="operator-select"
-                value={operator}
-                onChange={(e) => setOperator(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-slate-900 focus:outline-none"
-              >
-                {operators.map((op) => (
-                  <option key={op} value={op}>
-                    {op}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* Results Count */}
-        <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-          <span>
-            Showing <strong className="text-slate-800">{filtered.length}</strong>{" "}
-            of {chargers.length} featured public hubs
-          </span>
-          {(query || region !== "All" || speed !== "All" || operator !== "All") && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                setRegion("All");
-                setSpeed("All");
-                setOperator("All");
-              }}
-              className="font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900"
-            >
-              Reset filters
-            </button>
-          )}
         </div>
 
-        {/* Charger Cards Grid */}
-        {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            No charging hubs match your filters. Try clearing a filter or check
-            the full islandwide maps below.
-          </div>
-        ) : (
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            {filtered.map((c) => {
-              const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                `${c.name} ${c.address} EV charger`
-              )}`;
-              return (
-                <article
-                  key={c.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-slate-300"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          c.speedType === "DC Fast"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        <Zap className="h-3 w-3" />
-                        {c.speedType}
-                      </span>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                        {c.region}
-                      </span>
-                    </div>
-
-                    <h2 className="mt-2.5 text-base font-semibold text-slate-900">
-                      {c.name}
-                    </h2>
-                    <p className="mt-1 flex items-start gap-1.5 text-xs text-slate-500">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      <span>{c.address}</span>
-                    </p>
-
-                    <dl className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs">
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Operator</dt>
-                        <dd className="font-medium text-slate-900">
-                          {c.operator}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Power</dt>
-                        <dd className="font-medium text-slate-900 text-right">
-                          {c.powerKw}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Connectors</dt>
-                        <dd className="text-slate-700 text-right">
-                          {c.connectors.join(" · ")}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">App &amp; Rate</dt>
-                        <dd className="text-slate-700 text-right">
-                          <span className="inline-flex items-center gap-1">
-                            <Smartphone className="h-3 w-3 text-slate-400" />
-                            {c.appName}
-                          </span>{" "}
-                          ({c.typicalRate})
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-600">
-                      {c.mifaNote}
-                    </p>
-                  </div>
-
-                  <div className="mt-3.5 pt-2">
-                    <a
-                      href={mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white"
+        {/* Sortable & Filterable Table */}
+        <section
+          aria-label="Singapore Public EV Chargers table"
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[880px] border-collapse text-left text-xs">
+              <thead>
+                {/* Sortable Header Row */}
+                <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                  <th
+                    scope="col"
+                    aria-sort={
+                      sortKey === "name"
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    className="px-4 py-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort("name")}
+                      className="inline-flex items-center gap-1.5 hover:text-slate-900"
                     >
-                      <Navigation className="h-3.5 w-3.5" />
-                      <span>Open in Google Maps</span>
-                      <ExternalLink className="h-3 w-3 opacity-70" />
-                    </a>
-                  </div>
-                </article>
-              );
-            })}
+                      <span>Location</span>
+                      <SortIcon col="name" />
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    aria-sort={
+                      sortKey === "region"
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    className="px-3 py-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort("region")}
+                      className="inline-flex items-center gap-1.5 hover:text-slate-900"
+                    >
+                      <span>Region</span>
+                      <SortIcon col="region" />
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    aria-sort={
+                      sortKey === "operator"
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    className="px-3 py-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort("operator")}
+                      className="inline-flex items-center gap-1.5 hover:text-slate-900"
+                    >
+                      <span>Operator</span>
+                      <SortIcon col="operator" />
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    aria-sort={
+                      sortKey === "speedType"
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    className="px-3 py-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort("speedType")}
+                      className="inline-flex items-center gap-1.5 hover:text-slate-900"
+                    >
+                      <span>Speed</span>
+                      <SortIcon col="speedType" />
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    aria-sort={
+                      sortKey === "powerKw"
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    className="px-3 py-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort("powerKw")}
+                      className="inline-flex items-center gap-1.5 hover:text-slate-900"
+                    >
+                      <span>Power</span>
+                      <SortIcon col="powerKw" />
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    aria-sort={
+                      sortKey === "connectors"
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    className="px-3 py-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort("connectors")}
+                      className="inline-flex items-center gap-1.5 hover:text-slate-900"
+                    >
+                      <span>Connectors</span>
+                      <SortIcon col="connectors" />
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    aria-sort={
+                      sortKey === "appName"
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    className="px-3 py-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort("appName")}
+                      className="inline-flex items-center gap-1.5 hover:text-slate-900"
+                    >
+                      <span>App &amp; Rate</span>
+                      <SortIcon col="appName" />
+                    </button>
+                  </th>
+                  <th scope="col" className="px-3 py-3 text-right">
+                    Map
+                  </th>
+                </tr>
+
+                {/* Per-Column Filter Row */}
+                <tr className="border-b border-slate-200 bg-white">
+                  <td className="px-3 py-2">
+                    <input
+                      type="search"
+                      value={nameFilter}
+                      onChange={(e) => setNameFilter(e.target.value)}
+                      placeholder="Filter location..."
+                      aria-label="Filter by location"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <select
+                      value={regionFilter}
+                      onChange={(e) => setRegionFilter(e.target.value)}
+                      aria-label="Filter by region"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    >
+                      {regions.map((r) => (
+                        <option key={r} value={r}>
+                          {r === "All" ? "All regions" : r}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-2 py-2">
+                    <select
+                      value={operatorFilter}
+                      onChange={(e) => setOperatorFilter(e.target.value)}
+                      aria-label="Filter by operator"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    >
+                      {operators.map((op) => (
+                        <option key={op} value={op}>
+                          {op === "All" ? "All operators" : op}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-2 py-2">
+                    <select
+                      value={speedFilter}
+                      onChange={(e) => setSpeedFilter(e.target.value)}
+                      aria-label="Filter by speed"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    >
+                      <option value="All">All speeds</option>
+                      <option value="DC Fast">DC Fast</option>
+                      <option value="AC Standard">AC Standard</option>
+                    </select>
+                  </td>
+                  <td className="px-2 py-2">
+                    <input
+                      type="search"
+                      value={powerFilter}
+                      onChange={(e) => setPowerFilter(e.target.value)}
+                      placeholder="e.g. 120 kW"
+                      aria-label="Filter by power"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <select
+                      value={connectorFilter}
+                      onChange={(e) => setConnectorFilter(e.target.value)}
+                      aria-label="Filter by connector"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    >
+                      {connectorOptions.map((conn) => (
+                        <option key={conn} value={conn}>
+                          {conn === "All" ? "All plugs" : conn}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-2 py-2">
+                    <input
+                      type="search"
+                      value={appFilter}
+                      onChange={(e) => setAppFilter(e.target.value)}
+                      placeholder="Filter app/rate..."
+                      aria-label="Filter by app or rate"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                    />
+                  </td>
+                  <td className="px-2 py-2" />
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                {filteredAndSorted.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      className="px-4 py-10 text-center text-sm text-slate-500"
+                    >
+                      No EV chargers match your column filters.{" "}
+                      <button
+                        type="button"
+                        onClick={resetAllFilters}
+                        className="font-medium text-slate-900 underline underline-offset-2"
+                      >
+                        Reset all filters
+                      </button>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredAndSorted.map((c) => {
+                    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      `${c.name} ${c.address} EV charger`
+                    )}`;
+                    return (
+                      <tr
+                        key={c.id}
+                        className="align-top transition hover:bg-slate-50/80"
+                      >
+                        <td className="px-4 py-3.5 max-w-[260px]">
+                          <p className="font-semibold text-slate-900">
+                            {c.name}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {c.address}
+                          </p>
+                          <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                            {c.mifaNote}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3.5 whitespace-nowrap">
+                          <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                            {c.region}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3.5 whitespace-nowrap font-medium text-slate-800">
+                          {c.operator}
+                        </td>
+                        <td className="px-3 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              c.speedType === "DC Fast"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            <Zap className="h-3 w-3" />
+                            {c.speedType}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3.5 text-slate-700">
+                          {c.powerKw}
+                        </td>
+                        <td className="px-3 py-3.5 text-slate-700">
+                          <div className="flex flex-wrap gap-1">
+                            {c.connectors.map((conn) => (
+                              <span
+                                key={conn}
+                                className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700"
+                              >
+                                {conn}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3.5 text-slate-700">
+                          <p className="font-medium text-slate-900">
+                            {c.appName}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {c.typicalRate}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3.5 text-right whitespace-nowrap">
+                          <a
+                            href={mapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white"
+                          >
+                            <Navigation className="h-3 w-3" />
+                            <span>Maps</span>
+                          </a>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
-        )}
+        </section>
 
         {/* Live Islandwide Availability Maps */}
         <section
@@ -355,7 +674,7 @@ export default function ChargersDirectory({
             For real-time charger availability, live tariffs, and HDB estate
             stalls, use these official Singapore networks and LTA-backed maps:
           </p>
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {LIVE_MAP_LINKS.map((item) => (
               <a
                 key={item.url}
@@ -380,7 +699,7 @@ export default function ChargersDirectory({
       </main>
 
       <footer className="mt-8 border-t border-slate-200 bg-white py-5 text-center text-[11px] text-slate-500">
-        <div className="mx-auto max-w-3xl px-4">
+        <div className="mx-auto max-w-6xl px-4">
           Maxus MIFA Assistant SG (MMAS) · Charging rates, stall availability,
           and carpark heights may change — always verify in the operator&apos;s
           app before heading over.
