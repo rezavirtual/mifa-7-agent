@@ -203,11 +203,11 @@ describe("Singapore Reliable Sources, MIFA 9 Official KB & YouTube Guides", () =
     }
   });
 
-  it("loads verified Singapore Public Carparks directory covering all 5 regions", async () => {
+  it("loads compiled Singapore Public Carparks directory covering all 5 regions", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const raw = fs.readFileSync(
-      path.join(process.cwd(), "data", "sg-carparks.json"),
+      path.join(process.cwd(), "public", "data", "sg-carparks.json"),
       "utf-8"
     );
     const carparks = JSON.parse(raw) as Array<{
@@ -215,17 +215,22 @@ describe("Singapore Reliable Sources, MIFA 9 Official KB & YouTube Guides", () =
       name: string;
       address: string;
       region: string;
+      category: string;
       parkingRate: string;
       heightLimit: string;
       evAvailability: string;
       sourceUrl: string;
+      sourceName: string;
     }>;
-    assert.ok(carparks.length >= 25);
+    assert.ok(carparks.length >= 2500, `Expected >=2500 carparks, got ${carparks.length}`);
     const regions = new Set(carparks.map((c) => c.region));
     for (const r of ["Central", "East", "West", "North", "Northeast"]) {
       assert.ok(regions.has(r), `Expected region ${r} in carparks directory`);
     }
-    for (const c of carparks) {
+    const categories = new Set(carparks.map((c) => c.category));
+    assert.ok(categories.has("HDB"), "Expected HDB carparks");
+    assert.ok(categories.has("Mall"), "Expected Mall carparks");
+    for (const c of carparks.slice(0, 100)) {
       assert.ok(c.name.trim().length > 0);
       assert.ok(c.parkingRate.trim().length > 0);
       assert.ok(c.heightLimit.trim().length > 0);

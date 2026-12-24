@@ -166,10 +166,12 @@ export interface PublicCarpark {
   name: string;
   address: string;
   region: "Central" | "East" | "West" | "North" | "Northeast";
+  category: string;
   parkingRate: string;
   heightLimit: string;
   evAvailability: string;
   sourceUrl: string;
+  sourceName: string;
   notes: string;
 }
 

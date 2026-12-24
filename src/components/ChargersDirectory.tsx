@@ -8,8 +8,11 @@ import {
   ArrowUp,
   ArrowUpDown,
   Car,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Info,
+  Loader2,
   MapPin,
   Navigation,
   RotateCcw,
@@ -23,12 +26,15 @@ import MmasLogo from "./MmasLogo";
 
 type SortKey =
   | "name"
+  | "category"
   | "region"
   | "parkingRate"
   | "heightLimit"
   | "evAvailability";
 
 type SortDir = "asc" | "desc";
+
+const PAGE_SIZE = 50;
 
 const EV_CHARGER_EXTERNAL_LINKS = [
   {
@@ -67,7 +73,7 @@ const CARPARK_EXTERNAL_LINKS = [
   },
   {
     name: "data.gov.sg — HDB Carpark Gantry Heights",
-    description: "Official dataset of 2,000+ HDB carpark gantry height limits.",
+    description: "Official dataset of 2,200+ HDB carpark gantry height limits.",
     url: "https://data.gov.sg/datasets/d_23f946fa557947f93a8043bbef41dd09/view",
   },
   {
@@ -88,7 +94,7 @@ const CARPARK_EXTERNAL_LINKS = [
 ];
 
 function parseRateValue(rate: string): number | null {
-  if (rate === "Not Available") return null;
+  if (rate === "Not Available" || /season parking only/i.test(rate)) return null;
   if (/^free\b/i.test(rate)) return 0;
   const match = rate.match(/S\$(\d+(?:\.\d+)?)/i);
   return match ? Number(match[1]) : null;
@@ -101,31 +107,55 @@ function parseHeightValue(height: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-interface ChargersDirectoryProps {
-  carparks: PublicCarpark[];
-}
+export default function ChargersDirectory() {
+  const [carparks, setCarparks] = useState<PublicCarpark[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-export default function ChargersDirectory({
-  carparks,
-}: ChargersDirectoryProps) {
   // Global quick search
   const [globalQuery, setGlobalQuery] = useState("");
 
   // Per-column filters
   const [nameFilter, setNameFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
   const [regionFilter, setRegionFilter] = useState("All");
   const [rateFilter, setRateFilter] = useState("");
   const [heightFilter, setHeightFilter] = useState("All");
   const [evFilter, setEvFilter] = useState("All");
 
-  // Sorting state
+  // Sorting & pagination
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [page, setPage] = useState(1);
 
   // Click-only detail modal state (opens only when the Info icon is clicked)
   const [selectedCarpark, setSelectedCarpark] = useState<PublicCarpark | null>(
     null
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const res = await fetch("/data/sg-carparks.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as PublicCarpark[];
+        if (!cancelled) {
+          setCarparks(data);
+          setLoading(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setLoadError("Could not load the Singapore carparks dataset.");
+          setLoading(false);
+        }
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedCarpark) return;
@@ -136,12 +166,21 @@ export default function ChargersDirectory({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedCarpark]);
 
+  const categories = useMemo(
+    () => [
+      "All",
+      ...Array.from(new Set(carparks.map((c) => c.category))).sort(),
+    ],
+    [carparks]
+  );
+
   const regions = useMemo(
     () => ["All", ...Array.from(new Set(carparks.map((c) => c.region))).sort()],
     [carparks]
   );
 
   function handleSort(key: SortKey) {
+    setPage(1);
     if (sortKey === key) {
       setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
@@ -153,15 +192,18 @@ export default function ChargersDirectory({
   function resetAllFilters() {
     setGlobalQuery("");
     setNameFilter("");
+    setCategoryFilter("All");
     setRegionFilter("All");
     setRateFilter("");
     setHeightFilter("All");
     setEvFilter("All");
+    setPage(1);
   }
 
   const hasActiveFilters = Boolean(
     globalQuery.trim() ||
       nameFilter.trim() ||
+      categoryFilter !== "All" ||
       regionFilter !== "All" ||
       rateFilter.trim() ||
       heightFilter !== "All" ||
@@ -174,23 +216,39 @@ export default function ChargersDirectory({
     const rf = rateFilter.trim().toLowerCase();
 
     const list = carparks.filter((c) => {
+      if (categoryFilter !== "All" && c.category !== categoryFilter) {
+        return false;
+      }
       if (regionFilter !== "All" && c.region !== regionFilter) return false;
 
       if (heightFilter === "Published" && c.heightLimit === "Not Available") {
         return false;
       }
-      if (heightFilter === "Not Available" && c.heightLimit !== "Not Available") {
+      if (
+        heightFilter === "Not Available" &&
+        c.heightLimit !== "Not Available"
+      ) {
         return false;
+      }
+      if (heightFilter === "1.9m+") {
+        const hv = parseHeightValue(c.heightLimit);
+        if (hv === null || hv < 1.9) return false;
       }
       if (heightFilter === "2.0m+") {
         const hv = parseHeightValue(c.heightLimit);
         if (hv === null || hv < 2.0) return false;
       }
 
-      if (evFilter === "Available" && !c.evAvailability.startsWith("Available")) {
+      if (
+        evFilter === "Available" &&
+        !c.evAvailability.startsWith("Available")
+      ) {
         return false;
       }
-      if (evFilter === "Not Available" && c.evAvailability !== "Not Available") {
+      if (
+        evFilter === "Not Available" &&
+        c.evAvailability !== "Not Available"
+      ) {
         return false;
       }
 
@@ -205,7 +263,7 @@ export default function ChargersDirectory({
       }
       if (gq) {
         const hay =
-          `${c.name} ${c.address} ${c.region} ${c.parkingRate} ${c.heightLimit} ${c.evAvailability} ${c.notes}`.toLowerCase();
+          `${c.name} ${c.address} ${c.category} ${c.region} ${c.parkingRate} ${c.heightLimit} ${c.evAvailability} ${c.notes}`.toLowerCase();
         if (!hay.includes(gq)) return false;
       }
       return true;
@@ -239,6 +297,7 @@ export default function ChargersDirectory({
     carparks,
     globalQuery,
     nameFilter,
+    categoryFilter,
     regionFilter,
     rateFilter,
     heightFilter,
@@ -246,6 +305,14 @@ export default function ChargersDirectory({
     sortKey,
     sortDir,
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageStartIdx = (safePage - 1) * PAGE_SIZE;
+  const pageRows = filteredAndSorted.slice(
+    pageStartIdx,
+    pageStartIdx + PAGE_SIZE
+  );
 
   function SortIcon({ col }: { col: SortKey }) {
     if (sortKey !== col) {
@@ -288,9 +355,14 @@ export default function ChargersDirectory({
             Singapore EV Chargers &amp; Public Carparks
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Use the official live EV charger maps below, or search, sort, and
-            filter verified Singapore public carpark rates, height limits, and
-            EV availability.
+            Use the live EV charger maps below, or search, sort, and filter our
+            compiled directory of{" "}
+            <strong className="font-semibold text-slate-800">
+              {carparks.length > 0
+                ? carparks.length.toLocaleString()
+                : "2,800+"}
+            </strong>{" "}
+            Singapore public carparks.
           </p>
         </header>
 
@@ -347,10 +419,20 @@ export default function ChargersDirectory({
                 Singapore Public Carparks Directory
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                Verified from LTA OneMotoring, official mall pages, and SG EV
-                directories. Any unpublished detail is marked{" "}
+                Compiled directly from{" "}
+                <strong className="font-medium text-slate-700">
+                  LTA OneMotoring
+                </strong>
+                ,{" "}
+                <strong className="font-medium text-slate-700">
+                  data.gov.sg HDB Carpark Info
+                </strong>
+                , and{" "}
+                <strong className="font-medium text-slate-700">EVolt SG</strong>
+                . Any unpublished detail is marked{" "}
                 <span className="font-medium text-slate-700">Not Available</span>
-                . Click the <span className="font-medium text-slate-700">info icon</span>{" "}
+                . Click the{" "}
+                <span className="font-medium text-slate-700">info icon</span>{" "}
                 for address &amp; source.
               </p>
             </div>
@@ -370,7 +452,8 @@ export default function ChargersDirectory({
                 MIFA Height Reference:
               </span>{" "}
               MIFA 7 is 1.76 m tall (fits 1.8 m+ carparks) · MIFA 9 is 1.84 m
-              tall (look for ≥ 1.9 m or 2.0 m clearance).
+              tall (filter <span className="font-medium">1.9 m+</span> or{" "}
+              <span className="font-medium">2.0 m+</span> clearance).
             </div>
           </div>
 
@@ -381,21 +464,37 @@ export default function ChargersDirectory({
               <input
                 type="search"
                 value={globalQuery}
-                onChange={(e) => setGlobalQuery(e.target.value)}
-                placeholder="Search carparks, rates, height, EV..."
+                onChange={(e) => {
+                  setGlobalQuery(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search any mall, HDB block, street, rate..."
                 aria-label="Search all carpark columns"
                 className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-slate-500">
-              <span>
-                Showing{" "}
-                <strong className="text-slate-900">
-                  {filteredAndSorted.length}
-                </strong>{" "}
-                of {carparks.length} carparks
-              </span>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              {!loading && (
+                <span>
+                  Showing{" "}
+                  <strong className="text-slate-900">
+                    {filteredAndSorted.length === 0
+                      ? 0
+                      : pageStartIdx + 1}
+                    –
+                    {Math.min(
+                      pageStartIdx + PAGE_SIZE,
+                      filteredAndSorted.length
+                    )}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="text-slate-900">
+                    {filteredAndSorted.length.toLocaleString()}
+                  </strong>{" "}
+                  carparks
+                </span>
+              )}
               {hasActiveFilters && (
                 <button
                   type="button"
@@ -412,7 +511,7 @@ export default function ChargersDirectory({
           {/* Sortable & Filterable Carparks Table */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[920px] border-collapse text-left text-xs">
                 <thead>
                   {/* Sortable Header Row */}
                   <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
@@ -434,6 +533,26 @@ export default function ChargersDirectory({
                       >
                         <span>Location</span>
                         <SortIcon col="name" />
+                      </button>
+                    </th>
+                    <th
+                      scope="col"
+                      aria-sort={
+                        sortKey === "category"
+                          ? sortDir === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
+                      }
+                      className="px-3 py-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSort("category")}
+                        className="inline-flex items-center gap-1.5 hover:text-slate-900"
+                      >
+                        <span>Type</span>
+                        <SortIcon col="category" />
                       </button>
                     </th>
                     <th
@@ -527,7 +646,10 @@ export default function ChargersDirectory({
                       <input
                         type="search"
                         value={nameFilter}
-                        onChange={(e) => setNameFilter(e.target.value)}
+                        onChange={(e) => {
+                          setNameFilter(e.target.value);
+                          setPage(1);
+                        }}
                         placeholder="Filter location..."
                         aria-label="Filter by location"
                         className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
@@ -535,8 +657,28 @@ export default function ChargersDirectory({
                     </td>
                     <td className="px-2 py-2">
                       <select
+                        value={categoryFilter}
+                        onChange={(e) => {
+                          setCategoryFilter(e.target.value);
+                          setPage(1);
+                        }}
+                        aria-label="Filter by carpark type"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none"
+                      >
+                        {categories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat === "All" ? "All types" : cat}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-2 py-2">
+                      <select
                         value={regionFilter}
-                        onChange={(e) => setRegionFilter(e.target.value)}
+                        onChange={(e) => {
+                          setRegionFilter(e.target.value);
+                          setPage(1);
+                        }}
                         aria-label="Filter by region"
                         className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none"
                       >
@@ -551,7 +693,10 @@ export default function ChargersDirectory({
                       <input
                         type="search"
                         value={rateFilter}
-                        onChange={(e) => setRateFilter(e.target.value)}
+                        onChange={(e) => {
+                          setRateFilter(e.target.value);
+                          setPage(1);
+                        }}
                         placeholder="Filter rate (e.g. Free, $1.40)..."
                         aria-label="Filter by parking rate"
                         className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
@@ -560,12 +705,16 @@ export default function ChargersDirectory({
                     <td className="px-2 py-2">
                       <select
                         value={heightFilter}
-                        onChange={(e) => setHeightFilter(e.target.value)}
+                        onChange={(e) => {
+                          setHeightFilter(e.target.value);
+                          setPage(1);
+                        }}
                         aria-label="Filter by height limit"
                         className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none"
                       >
                         <option value="All">All heights</option>
                         <option value="Published">Published only</option>
+                        <option value="1.9m+">1.9 m+ / Open-air (MIFA 9)</option>
                         <option value="2.0m+">2.0 m+ / Open-air</option>
                         <option value="Not Available">Not Available</option>
                       </select>
@@ -573,7 +722,10 @@ export default function ChargersDirectory({
                     <td className="px-2 py-2">
                       <select
                         value={evFilter}
-                        onChange={(e) => setEvFilter(e.target.value)}
+                        onChange={(e) => {
+                          setEvFilter(e.target.value);
+                          setPage(1);
+                        }}
                         aria-label="Filter by EV availability"
                         className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none"
                       >
@@ -587,10 +739,31 @@ export default function ChargersDirectory({
                 </thead>
 
                 <tbody className="divide-y divide-slate-100">
-                  {filteredAndSorted.length === 0 ? (
+                  {loading ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
+                        className="px-4 py-12 text-center text-sm text-slate-500"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                          Loading compiled Singapore carparks directory...
+                        </span>
+                      </td>
+                    </tr>
+                  ) : loadError ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-4 py-10 text-center text-sm text-rose-600"
+                      >
+                        {loadError}
+                      </td>
+                    </tr>
+                  ) : pageRows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={7}
                         className="px-4 py-10 text-center text-sm text-slate-500"
                       >
                         No carparks match your filters.{" "}
@@ -604,9 +777,9 @@ export default function ChargersDirectory({
                       </td>
                     </tr>
                   ) : (
-                    filteredAndSorted.map((c) => {
+                    pageRows.map((c) => {
                       const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        `${c.name} ${c.address} carpark`
+                        `${c.address} carpark`
                       )}`;
                       const hasEv = c.evAvailability.startsWith("Available");
                       const hasHeight = c.heightLimit !== "Not Available";
@@ -616,7 +789,7 @@ export default function ChargersDirectory({
                           key={c.id}
                           className="align-middle transition-colors hover:bg-emerald-50/75"
                         >
-                          <td className="px-4 py-3 max-w-[230px]">
+                          <td className="px-4 py-3 max-w-[260px]">
                             <div className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
                               <span>{c.name}</span>
                               <button
@@ -632,10 +805,13 @@ export default function ChargersDirectory({
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap">
                             <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                              {c.region}
+                              {c.category}
                             </span>
                           </td>
-                          <td className="px-3 py-3 max-w-[280px]">
+                          <td className="px-3 py-3 whitespace-nowrap text-slate-600">
+                            {c.region}
+                          </td>
+                          <td className="px-3 py-3 max-w-[270px]">
                             {hasRate ? (
                               <span className="text-slate-700">
                                 {c.parkingRate}
@@ -658,7 +834,7 @@ export default function ChargersDirectory({
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-3 max-w-[230px]">
+                          <td className="px-3 py-3 max-w-[200px]">
                             {hasEv ? (
                               <span className="inline-flex items-start gap-1 text-emerald-700 font-medium">
                                 <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -688,6 +864,37 @@ export default function ChargersDirectory({
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Footer */}
+            {!loading && filteredAndSorted.length > PAGE_SIZE && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
+                <span>
+                  Page <strong className="text-slate-900">{safePage}</strong> of{" "}
+                  <strong className="text-slate-900">{totalPages}</strong> (
+                  {filteredAndSorted.length.toLocaleString()} total)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage <= 1}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Prev</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage >= totalPages}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -700,12 +907,12 @@ export default function ChargersDirectory({
             id="carpark-links-heading"
             className="text-base font-semibold text-slate-900"
           >
-            Official &amp; Islandwide Singapore Carpark Directories
+            Source Directories &amp; Additional References
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            No single official site lists all rates, height limits, and EV
-            chargers together. Use these sources for HDB gantry heights or full
-            islandwide coverage:
+            Our compiled table above aggregates LTA OneMotoring, data.gov.sg
+            HDB Carpark Information, and EVolt SG. You can also check the
+            original directories directly:
           </p>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {CARPARK_EXTERNAL_LINKS.map((item) => (
@@ -753,9 +960,14 @@ export default function ChargersDirectory({
           >
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
               <div>
-                <span className="inline-block rounded-md bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                  {selectedCarpark.region}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-block rounded-md bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                    {selectedCarpark.category}
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    {selectedCarpark.region}
+                  </span>
+                </div>
                 <h3
                   id="carpark-detail-title"
                   className="mt-1.5 text-base font-semibold text-slate-900"
@@ -809,7 +1021,7 @@ export default function ChargersDirectory({
               {selectedCarpark.notes && (
                 <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-emerald-900">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
-                    Notes
+                    Details &amp; Notes
                   </p>
                   <p className="mt-0.5 leading-relaxed">
                     {selectedCarpark.notes}
@@ -824,12 +1036,12 @@ export default function ChargersDirectory({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:underline"
                 >
-                  <span>Verify source</span>
+                  <span>Source: {selectedCarpark.sourceName}</span>
                   <ExternalLink className="h-3 w-3" />
                 </a>
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    `${selectedCarpark.name} ${selectedCarpark.address} carpark`
+                    `${selectedCarpark.address} carpark`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
