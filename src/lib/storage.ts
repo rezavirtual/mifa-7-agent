@@ -8,6 +8,8 @@ import type {
   FaqPayload,
   LatestUpdateItem,
   LatestUpdatesPayload,
+  PublicCharger,
+  PublicChargersPayload,
   RateLimitResult,
 } from "./types";
 
@@ -370,4 +372,66 @@ export async function saveLatestUpdates(
     }
   }
 }
+
+const SEED_CHARGERS_PATH = path.join(
+  process.cwd(),
+  "data",
+  "sg-ev-chargers.json"
+);
+const SEED_CHARGERS_TIMESTAMP = "2026-12-24T05:50:00.000Z";
+
+export function getSeedChargers(): PublicChargersPayload {
+  const raw = fs.readFileSync(SEED_CHARGERS_PATH, "utf-8");
+  const chargers = JSON.parse(raw) as PublicCharger[];
+  return {
+    lastRefreshedAt: SEED_CHARGERS_TIMESTAMP,
+    chargers,
+  };
+}
+
+export async function getPublicChargers(): Promise<PublicChargersPayload> {
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("latest_updates")
+        .select("*")
+        .eq("id", "ev_chargers")
+        .maybeSingle();
+
+      if (!error && data && Array.isArray(data.items) && data.items.length > 0) {
+        return {
+          lastRefreshedAt: data.last_updated_at || SEED_CHARGERS_TIMESTAMP,
+          chargers: data.items as PublicCharger[],
+        };
+      }
+    } catch {
+      // Fall back cleanly to seeded chargers
+    }
+  }
+
+  return getSeedChargers();
+}
+
+export async function savePublicChargers(
+  chargers: PublicCharger[]
+): Promise<string> {
+  const nowIso = new Date().toISOString();
+  if (chargers.length === 0) return nowIso;
+
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      await supabase.from("latest_updates").upsert({
+        id: "ev_chargers",
+        items: chargers,
+        last_updated_at: nowIso,
+      });
+    } catch {
+      // Ignore if table not created yet
+    }
+  }
+  return nowIso;
+}
+
 

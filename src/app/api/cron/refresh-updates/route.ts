@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchLatestSgUpdates } from "@/lib/mifa-agent";
-import { saveLatestUpdates } from "@/lib/storage";
+import {
+  fetchLatestSgUpdates,
+  refreshSingaporeChargers,
+} from "@/lib/mifa-agent";
+import {
+  getPublicChargers,
+  saveLatestUpdates,
+  savePublicChargers,
+} from "@/lib/storage";
 
-export const maxDuration = 45;
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 function isAuthorized(req: NextRequest): boolean {
@@ -19,12 +26,28 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const items = await fetchLatestSgUpdates();
+    const [items, currentChargers] = await Promise.all([
+      fetchLatestSgUpdates().catch(() => []),
+      getPublicChargers(),
+    ]);
+
     if (items.length > 0) {
       await saveLatestUpdates(items);
     }
+
+    const refreshedChargers = await refreshSingaporeChargers(
+      currentChargers.chargers
+    );
+    const chargersRefreshedAt = await savePublicChargers(refreshedChargers);
+
     return NextResponse.json(
-      { ok: true, updatedCount: items.length, updatedAt: new Date().toISOString() },
+      {
+        ok: true,
+        updatesCount: items.length,
+        chargersCount: refreshedChargers.length,
+        chargersRefreshedAt,
+        updatedAt: new Date().toISOString(),
+      },
       { status: 200 }
     );
   } catch (err) {

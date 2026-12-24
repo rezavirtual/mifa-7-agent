@@ -1,35 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
   ArrowUpDown,
+  Clock,
   ExternalLink,
   Info,
   MapPin,
   Navigation,
   RotateCcw,
   Search,
+  X,
   Zap,
 } from "lucide-react";
+import type { PublicCharger } from "@/lib/types";
 import MmasLogo from "./MmasLogo";
-
-export interface PublicCharger {
-  id: string;
-  name: string;
-  address: string;
-  region: "Central" | "East" | "West" | "North" | "Northeast";
-  operator: string;
-  speedType: "DC Fast" | "AC Standard";
-  powerKw: string;
-  connectors: string[];
-  appName: string;
-  typicalRate: string;
-  mifaNote: string;
-}
 
 type SortKey =
   | "name"
@@ -77,12 +66,32 @@ function parseMaxKw(powerKw: string): number {
   return Math.max(...nums.map(Number));
 }
 
+function formatSgtDateTime(iso: string): string {
+  try {
+    return (
+      new Intl.DateTimeFormat("en-SG", {
+        timeZone: "Asia/Singapore",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      }).format(new Date(iso)) + " SGT"
+    );
+  } catch {
+    return "24 Dec 2026 SGT";
+  }
+}
+
 interface ChargersDirectoryProps {
   chargers: PublicCharger[];
+  lastRefreshedAt: string;
 }
 
 export default function ChargersDirectory({
   chargers,
+  lastRefreshedAt,
 }: ChargersDirectoryProps) {
   // Global quick search
   const [globalQuery, setGlobalQuery] = useState("");
@@ -100,29 +109,19 @@ export default function ChargersDirectory({
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
-  // Hover popover state for location details (address + MIFA tip)
-  const [hoveredDetail, setHoveredDetail] = useState<{
-    charger: PublicCharger;
-    top: number;
-    left: number;
-    placeAbove: boolean;
-  } | null>(null);
+  // Click-only detail modal state (opens only when the Info icon is clicked)
+  const [selectedCharger, setSelectedCharger] = useState<PublicCharger | null>(
+    null
+  );
 
-  function showRowDetail(
-    charger: PublicCharger,
-    el: HTMLElement
-  ) {
-    const rect = el.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const placeAbove = spaceBelow < 170;
-    const maxLeft = Math.max(16, window.innerWidth - 336);
-    setHoveredDetail({
-      charger,
-      top: placeAbove ? rect.top - 8 : rect.bottom + 8,
-      left: Math.min(Math.max(16, rect.left + 16), maxLeft),
-      placeAbove,
-    });
-  }
+  useEffect(() => {
+    if (!selectedCharger) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setSelectedCharger(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedCharger]);
 
   const regions = useMemo(
     () => ["All", ...Array.from(new Set(chargers.map((c) => c.region))).sort()],
@@ -150,7 +149,6 @@ export default function ChargersDirectory({
       setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
       setSortKey(key);
-      // Default power to highest-first when first clicked; others A-Z
       setSortDir(key === "powerKw" ? "desc" : "asc");
     }
   }
@@ -287,8 +285,18 @@ export default function ChargersDirectory({
             Singapore Public EV Chargers
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Click any column header to sort, or filter directly inside any
-            column below.
+            Click any column header to sort, filter inside any column, or click
+            the <span className="font-medium text-slate-800">info icon</span>{" "}
+            for address &amp; MIFA tips.
+          </p>
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <Clock className="h-3.5 w-3.5 text-slate-400" />
+            <span>
+              Checked &amp; refreshed daily (10:00 AM SGT) · Last refreshed:{" "}
+              <strong className="font-medium text-slate-700">
+                {formatSgtDateTime(lastRefreshedAt)}
+              </strong>
+            </span>
           </p>
         </header>
 
@@ -609,19 +617,20 @@ export default function ChargersDirectory({
                     return (
                       <tr
                         key={c.id}
-                        onMouseEnter={(e) => showRowDetail(c, e.currentTarget)}
-                        onMouseLeave={() => setHoveredDetail(null)}
-                        onFocus={(e) => showRowDetail(c, e.currentTarget)}
-                        onBlur={() => setHoveredDetail(null)}
                         className="align-middle transition-colors hover:bg-emerald-50/75"
                       >
                         <td className="px-4 py-3 max-w-[260px]">
-                          <div className="inline-flex items-center gap-1.5 font-semibold text-slate-900 cursor-default">
+                          <div className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
                             <span>{c.name}</span>
-                            <Info
-                              className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                              aria-hidden="true"
-                            />
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCharger(c)}
+                              aria-label={`View details for ${c.name}`}
+                              title="Click for address and MIFA tips"
+                              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-emerald-100 hover:text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                            >
+                              <Info className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
@@ -687,32 +696,6 @@ export default function ChargersDirectory({
           </div>
         </section>
 
-        {/* Floating Mouseover Detail Popover (unclipped by table scroll) */}
-        {hoveredDetail && (
-          <div
-            role="tooltip"
-            style={{
-              top: hoveredDetail.top,
-              left: hoveredDetail.left,
-              transform: hoveredDetail.placeAbove
-                ? "translateY(-100%)"
-                : "none",
-            }}
-            className="pointer-events-none fixed z-50 w-80 rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-lg ring-1 ring-slate-900/5"
-          >
-            <p className="font-semibold text-slate-900">
-              {hoveredDetail.charger.name}
-            </p>
-            <p className="mt-1 flex items-start gap-1.5 text-slate-600">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span>{hoveredDetail.charger.address}</span>
-            </p>
-            <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-600">
-              {hoveredDetail.charger.mifaNote}
-            </p>
-          </div>
-        )}
-
         {/* Live Islandwide Availability Maps */}
         <section
           aria-labelledby="live-maps-heading"
@@ -754,11 +737,115 @@ export default function ChargersDirectory({
 
       <footer className="mt-8 border-t border-slate-200 bg-white py-5 text-center text-[11px] text-slate-500">
         <div className="mx-auto max-w-6xl px-4">
-          Maxus MIFA Assistant SG (MMAS) · Charging rates, stall availability,
-          and carpark heights may change — always verify in the operator&apos;s
-          app before heading over.
+          Maxus MIFA Assistant SG (MMAS) · Auto-refreshed daily · Last
+          refreshed: {formatSgtDateTime(lastRefreshedAt)} · Always verify live
+          stall availability in the operator&apos;s app.
         </div>
       </footer>
+
+      {/* Click-Only Location Details Modal */}
+      {selectedCharger && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="charger-detail-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+          onClick={() => setSelectedCharger(null)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      selectedCharger.speedType === "DC Fast"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-slate-200/70 text-slate-700"
+                    }`}
+                  >
+                    <Zap className="h-3 w-3" />
+                    {selectedCharger.speedType}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-500">
+                    {selectedCharger.region} · {selectedCharger.operator}
+                  </span>
+                </div>
+                <h3
+                  id="charger-detail-title"
+                  className="mt-1.5 text-base font-semibold text-slate-900"
+                >
+                  {selectedCharger.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCharger(null)}
+                aria-label="Close location details"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 px-5 py-4 text-xs">
+              <div className="flex items-start gap-2 text-slate-700">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{selectedCharger.address}</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase text-slate-400">
+                    Power
+                  </p>
+                  <p className="mt-0.5 font-medium text-slate-800">
+                    {selectedCharger.powerKw}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase text-slate-400">
+                    App &amp; Rate
+                  </p>
+                  <p className="mt-0.5 font-medium text-slate-800">
+                    {selectedCharger.appName} ({selectedCharger.typicalRate})
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 px-3.5 py-3 leading-relaxed text-slate-700">
+                <span className="font-semibold text-emerald-900">
+                  MIFA Owner Tip:{" "}
+                </span>
+                {selectedCharger.mifaNote}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                  `${selectedCharger.name} ${selectedCharger.address} EV charger`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
+              >
+                <Navigation className="h-3.5 w-3.5" />
+                <span>Open in Google Maps</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setSelectedCharger(null)}
+                className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-200/70"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

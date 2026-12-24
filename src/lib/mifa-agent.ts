@@ -15,6 +15,7 @@ import type {
   LatestUpdateItem,
   ManualCitation,
   OfficialSgCitation,
+  PublicCharger,
   TelegramCitation,
   VehicleModel,
   WebSource,
@@ -696,6 +697,61 @@ ${sources
       ).slice(0, 60),
       sourceUrl: item.sourceUrl.trim(),
     }));
+}
+
+/**
+ * Daily check of Singapore public EV charger rates & major hubs from reliable SG sources.
+ * Updates typical rates / notes on existing verified hubs and keeps the list accurate.
+ */
+export async function refreshSingaporeChargers(
+  existing: PublicCharger[]
+): Promise<PublicCharger[]> {
+  const hits = await fetchReliableTavilySnippets(
+    "Singapore public EV charging rates 2026 SP Mobility Charge+ Shell Recharge CDG Energy Volt",
+    5
+  ).catch(() => []);
+
+  if (hits.length === 0) {
+    return existing;
+  }
+
+  try {
+    const ai = getGenAI();
+    const prompt = `You are maintaining a Singapore Public EV Chargers table for Maxus MIFA 7 & MIFA 9 drivers.
+Review the latest verified Singapore EV charging snippets below and return ONLY valid JSON mapping operator names to updated concise "typicalRate" strings ONLY if the snippets clearly show a newer verified rate; otherwise return {}.
+Schema: { [operatorName: string]: string }
+
+CURRENT OPERATORS:
+${Array.from(new Set(existing.map((c) => c.operator))).join(", ")}
+
+LATEST VERIFIED SNIPPETS:
+${hits.map((h, i) => `${i + 1}. ${h.title} (${h.url})\n${h.snippet}`).join("\n\n")}`;
+
+    const response = await generateWithRetry(ai, {
+      model: getModelName(),
+      contents: prompt,
+      config: { temperature: 0.1, responseMimeType: "application/json" },
+    });
+
+    const updates = parseJsonSafely<Record<string, string>>(
+      response.text?.trim() || "{}"
+    );
+    if (!updates || typeof updates !== "object") return existing;
+
+    return existing.map((charger) => {
+      const nextRate = updates[charger.operator];
+      if (
+        typeof nextRate === "string" &&
+        nextRate.trim().length >= 4 &&
+        nextRate.trim().length <= 50
+      ) {
+        return { ...charger, typicalRate: nextRate.trim() };
+      }
+      return charger;
+    });
+  } catch {
+    return existing;
+  }
 }
 
 /**

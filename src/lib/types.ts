@@ -141,3 +141,22 @@ export interface RateLimitResult {
   remaining: number;
   resetAt: string;
 }
+
+export interface PublicCharger {
+  id: string;
+  name: string;
+  address: string;
+  region: "Central" | "East" | "West" | "North" | "Northeast";
+  operator: string;
+  speedType: "DC Fast" | "AC Standard";
+  powerKw: string;
+  connectors: string[];
+  appName: string;
+  typicalRate: string;
+  mifaNote: string;
+}
+
+export interface PublicChargersPayload {
+  lastRefreshedAt: string;
+  chargers: PublicCharger[];
+}
