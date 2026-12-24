@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   X,
   Youtube,
+  Zap,
 } from "lucide-react";
 import type {
   AnswerResult,
@@ -29,7 +30,7 @@ import type {
 } from "@/lib/types";
 import MmasLogo from "./MmasLogo";
 
-const APP_VERSION = "v1.2.2";
+const APP_VERSION = "v1.3.0";
 const LAST_UPDATED_FALLBACK = "2026-12-24T00:00:00.000Z";
 
 type ResourceTab = "faq" | "videos" | "updates" | null;
@@ -337,6 +338,15 @@ export default function MifaAssistant({
             >
               <FileText className="h-3.5 w-3.5" />
               <span>MIFA 9 Brochure</span>
+            </a>
+            <a
+              href="/chargers"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 hover:underline underline-offset-2"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              <span>Public EV Chargers</span>
             </a>
           </div>
           <MmasLogo />

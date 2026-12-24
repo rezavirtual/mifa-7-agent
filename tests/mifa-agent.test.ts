@@ -202,4 +202,25 @@ describe("Singapore Reliable Sources, MIFA 9 Official KB & YouTube Guides", () =
       assert.equal(isReliableSourceUrl(item.sourceUrl), true);
     }
   });
+
+  it("loads Singapore Public EV Chargers directory covering all 5 regions", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const raw = fs.readFileSync(
+      path.join(process.cwd(), "data", "sg-ev-chargers.json"),
+      "utf-8"
+    );
+    const chargers = JSON.parse(raw) as Array<{
+      id: string;
+      name: string;
+      region: string;
+      operator: string;
+      connectors: string[];
+    }>;
+    assert.ok(chargers.length >= 15);
+    const regions = new Set(chargers.map((c) => c.region));
+    for (const r of ["Central", "East", "West", "North", "Northeast"]) {
+      assert.ok(regions.has(r), `Expected region ${r} in chargers directory`);
+    }
+  });
 });
